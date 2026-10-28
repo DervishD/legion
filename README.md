@@ -113,7 +113,7 @@ Since this is many, it's *legion*. This package (currently, a single module) con
 
     The *heading* is normalized: trailing whitespace is stripped and any internal whitespace sequence is collapsed to a single space; leading whitespace is preserved.
 
-    If both *heading* and *message* are non-empty (and not only contain whitespace), they are separated by a blank line. Blank lines within *message* are preserved.
+    If both *heading* and *message* are non-empty (and not only contain whitespace), the *message* starts on the next line right after the *heading*. Blank lines within *message* are preserved.
 
     The *message* may span multiple lines. Each line is indented using *indentation* (a single space by default). Any trailing whitespace is removed from each line, while leading whitespace is preserved, which allows for custom indentation and spacing.
 

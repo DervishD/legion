@@ -9,7 +9,7 @@ MULTIPLIER = 42
 HEADING = 'heading'
 
 
-MESSAGE = 'message'
+MESSAGE = 'message with   interspersed   whitespace'
 INDENTATION = '*' * MULTIPLIER
 DEFAULT_INDENTATION = ' '
 @pytest.mark.parametrize(('heading', 'message', 'indentation', 'expected'), [
@@ -34,7 +34,7 @@ DEFAULT_INDENTATION = ' '
         id='test_format_message_missing_message',
     ),
     pytest.param(
-        '', f'{MESSAGE}\n\n{MESSAGE}', None,
+        '', f'{MESSAGE}  \n\n{MESSAGE}  ', None,
         f'{DEFAULT_INDENTATION}{MESSAGE}\n\n{DEFAULT_INDENTATION}{MESSAGE}',
         id='test_format_message_multiline_message',
     ),
