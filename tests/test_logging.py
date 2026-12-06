@@ -190,6 +190,35 @@ def test_logging_indentation(logger: LegionLogger) -> None:
 
 
 # pylint: disable-next=unused-variable
+def test_indentation_default_value(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Test that `indentation` gets a default value if not present.
+
+    For foreign records, it will not exist, so it gets a default value,
+    to wit, an empty string.
+    """
+    root_logger = logging.getLogger()
+    monkeypatch.setattr(root_logger, 'handlers', [])
+    monkeypatch.setattr(root_logger, 'level', root_logger.level)
+
+    get_logger('legion_test').config(console=True)
+
+    message = 'a sample message'
+    foreign_record = logging.makeLogRecord({
+        'name': 'third_party_logger',
+        'levelno': logging.INFO,
+        'levelname': 'INFO',
+        'msg': message,
+    })
+    assert not hasattr(foreign_record, 'indentation')
+
+    formatted_outputs = [handler.format(foreign_record) for handler in root_logger.handlers]
+
+    assert formatted_outputs == [message] * len(root_logger.handlers)
+    assert isinstance(vars(foreign_record)['indentation'], str)
+    assert not vars(foreign_record)['indentation']
+
+
+# pylint: disable-next=unused-variable
 def test_logging_parse_logfile(tmp_path: Path) -> None:
     """Test `parse_logfile()` helper."""
     log_file = tmp_path / 'example_log_file.log'

@@ -108,13 +108,13 @@ class LegionLogger(logging.Logger):
     __INDENT_CHAR = ' '
     __FORMAT_STYLE = '{'
     __TIMESTAMP_FORMAT = '%Y%m%d_%H%M%S'
-    __SHORT_FORMAT = '{asctime} {message}'
-    __CONSOLE_FORMAT = '{message}'
+    __SHORT_FORMAT = '{asctime} {indentation}{message}'
+    __CONSOLE_FORMAT = '{indentation}{message}'
     __LONG_FORMAT = (
         '{asctime}.{msecs:04.0f} '
         f'{{levelname:{LEVELNAME_MAX_LEN}}} '
         f'{LEVELNAME_SEPARATOR} '
-        '{funcName}() {message}'
+        '{indentation}{funcName}() {message}'
     )
 
     def __init__(self, name: str, level: int = logging.NOTSET) -> None:
@@ -129,7 +129,7 @@ class LegionLogger(logging.Logger):
         Used internally by logger objects, can be called manually, too.
         """
         record = super().makeRecord(*args, **kwargs)
-        record.msg = '\n'.join(f'{self.indentation}{line}'.rstrip() for line in record.msg.split('\n'))
+        record.indentation = self.indentation
         return record
 
     def __set_indent_level(self, level: int | LiteralString) -> None:
@@ -205,6 +205,8 @@ class LegionLogger(logging.Logger):
             """Simple custom formatter with multiline support."""  # noqa: D204
             def format(self, record: logging.LogRecord) -> str:
                 """Format multiline records so they look like multiple records."""
+                if not hasattr(record, 'indentation'):
+                    record.indentation = ''
                 formatted_record = super().format(record)
                 preamble = formatted_record[0:formatted_record.rfind(record.message)]
                 return '\n'.join(f'{preamble}{line}'.rstrip() for line in record.message.split('\n'))
