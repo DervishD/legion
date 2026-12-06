@@ -100,7 +100,7 @@ class OutputSpec(NamedTuple):
     ), id='test_logging_functions_error'),
 ])
 # pylint: disable-next=unused-variable,too-many-arguments,too-many-positional-arguments
-def test_logging_functions(  # noqa: PLR0913
+def test_logging_functions(  # ruff: ignore[PLR0913,PLR0917]
     request: pytest.FixtureRequest,
     capsys: pytest.CaptureFixture[str],
     logger: LegionLogger,
