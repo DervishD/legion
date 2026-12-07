@@ -201,83 +201,99 @@ class LegionLogger(logging.Logger):
         - If all file paths are `None` and *console* is `False`,
             **NO LOGGING OUTPUT IS PRODUCED AT ALL**.
         """
-        logging_configuration: dict[str, Any] = {
-            'version': 1,
-            'disable_existing_loggers': False,
-            'loggers': {
-                '': {
-                    'level': logging.NOTSET,
-                    'handlers': [],
-                },
-            },
+        formatters: dict[str, Any] = {}
+        handlers: dict[str, Any] = {}
+        output_config: list[tuple[dict[str, Any], dict[str, Any]]] = []
+
+        file_handler_common_config: dict[str, Any] = {
+            'class': logging.FileHandler,
+            'mode': 'w',
+            'encoding': 'utf-8',
+        }
+        console_handler_common_config: dict[str, Any] = {
+            '()': _LateBindingStreamHandler,
         }
 
-        formatters = {}
-        handlers = {}
-
         if full_log_output:
-            formatters['full_log_formatter'] = {
-                '()': _MultilineLogRecordFormatter,
-                'style': self.__FORMAT_STYLE,
-                'format': self.__LONG_FORMAT,
-                'datefmt': self.__TIMESTAMP_FORMAT,
-            }
-            handlers['full_log_handler'] = {
-                'level': logging.NOTSET,
-                'formatter': 'full_log_formatter',
-                'class': logging.FileHandler,
-                'filename': full_log_output,
-                'mode': 'w',
-                'encoding': 'utf-8',
-            }
+            output_config.append(self.__build_output_config('full_log', self.__LONG_FORMAT, logging.NOTSET,
+                file_handler_common_config | {
+                    'filename': full_log_output,
+                },
+            ))
 
         if main_log_output:
-            formatters['main_log_formatter'] = {
-                '()': _MultilineLogRecordFormatter,
-                'style': self.__FORMAT_STYLE,
-                'format': self.__SHORT_FORMAT,
-                'datefmt': self.__TIMESTAMP_FORMAT,
-            }
-            handlers['main_log_handler'] = {
-                'level': logging.INFO,
-                'formatter': 'main_log_formatter',
-                'class': logging.FileHandler,
-                'filename': main_log_output,
-                'mode': 'w',
-                'encoding': 'utf-8',
-            }
+            output_config.append(self.__build_output_config('main_log', self.__SHORT_FORMAT, logging.INFO,
+                file_handler_common_config | {
+                    'filename': main_log_output,
+                },
+            ))
 
         if console:
-            def console_filter(record: logging.LogRecord) -> bool:
-                """Filter records for StreamHandler objects."""
-                return record.levelno == logging.INFO
+            output_config.append(self.__build_output_config('stdout', self.__CONSOLE_FORMAT, logging.NOTSET,
+                console_handler_common_config | {
+                    'stream_name': 'stdout',
+                    'filters': [lambda record: cast('logging.LogRecord', record).levelno == logging.INFO],
+                },
+            ))
+            output_config.append(self.__build_output_config('stderr', self.__CONSOLE_FORMAT, logging.WARNING,
+                console_handler_common_config | {
+                    'stream_name': 'stderr',
+                },
+            ))
 
-            formatters['console_formatter'] = {
-                '()': _MultilineLogRecordFormatter,
-                'style': self.__FORMAT_STYLE,
-                'format': self.__CONSOLE_FORMAT,
-            }
-            handlers['stdout_handler'] = {
-                'level': logging.NOTSET,
-                'formatter': 'console_formatter',
-                'filters': [console_filter],
-                '()': _LateBindingStreamHandler,
-                'stream_name': 'stdout',
-            }
-            handlers['stderr_handler'] = {
-                'level': logging.WARNING,
-                'formatter': 'console_formatter',
-                '()': _LateBindingStreamHandler,
-                'stream_name': 'stderr',
-            }
+        for formatter, handler in output_config:
+            formatters.update(formatter)
+            handlers.update(handler)
 
         if not handlers:
             handlers['null_handler'] = {'class': logging.NullHandler}
 
-        logging_configuration['formatters'] = formatters
-        logging_configuration['handlers'] = handlers
-        logging_configuration['loggers']['']['handlers'] = handlers.keys()
-        dictConfig(logging_configuration)
+        dictConfig({
+            'version': 1,
+            'disable_existing_loggers': False,
+            'formatters': formatters,
+            'handlers': handlers,
+            'loggers': {'': {'level': logging.NOTSET, 'handlers': list(handlers)}},
+        })
+
+    def __build_output_config(
+        self,
+        tag: str,
+        format_string: str,
+        logging_level: int,
+        handler_settings: dict[str, Any],
+    ) -> tuple[dict[str, Any], dict[str, Any]]:
+        """Build the formatter and handler configuration for one output.
+
+        The *tag* string is used to build both the name of the formatter
+        (`<tag>_formatter`) and the handler (`<tag>_handler`).
+
+        The handler's logging level is set to *logging_level*^.
+
+        The *handler_settings* dictionary holds whatever is specific to
+        the configuration of the handler type for this output. It does
+        **NOT** override other handler settings, like *logging_level* or
+        the handler's automatically assigned name.
+        """
+        formatter_name = f'{tag}_formatter'
+        handler_name = f'{tag}_handler'
+
+        formatter = {
+            formatter_name: {
+                '()': _MultilineLogRecordFormatter,
+                'style': self.__FORMAT_STYLE,
+                'format': format_string,
+                'datefmt': self.__TIMESTAMP_FORMAT,
+            },
+        }
+        handler = {
+            handler_name: {
+                **handler_settings,
+                'formatter': formatter_name,
+                'level': logging_level,
+            },
+        }
+        return formatter, handler
 
 
 class _MultilineLogRecordFormatter(logging.Formatter):
