@@ -4,7 +4,7 @@ from typing import NamedTuple, TYPE_CHECKING
 
 import pytest
 
-from legion import get_logger, LegionLogger
+from legion import _LateBindingStreamHandler, get_logger, LegionLogger  # pyright: ignore[reportPrivateUsage]
 
 from .helpers import LoggingFields, parse_logfile
 
@@ -50,7 +50,8 @@ def test_logging_console_only_handlers() -> None:
 
     for handler in handlers:
         assert type(handler).__name__ == '_LateBindingStreamHandler'
-        assert handler.stream_name in ('stdout', 'stderr')  # pyright: ignore  # noqa: PGH003
+        assert isinstance(handler, _LateBindingStreamHandler)
+        assert handler.stream_name in ('stdout', 'stderr')
 
     logging.shutdown()
 
