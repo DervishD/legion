@@ -204,12 +204,29 @@ class LegionLogger(logging.Logger):
         class _MultilineRecordFormatter(logging.Formatter):
             """Simple custom formatter with multiline support."""  # noqa: D204
             def format(self, record: logging.LogRecord) -> str:
-                """Format multiline records so they look like multiple records."""
+                """Format multiline records.
+
+                They are processed so they look like multiple records.
+                """
                 if not hasattr(record, 'indentation'):
                     record.indentation = ''
+
+                preamble = super().format(logging.makeLogRecord({
+                    **record.__dict__,
+                    'msg': '',
+                    'args': None,
+                    'exc_info': None,
+                    'exc_text': None,
+                    'stack_info': None,
+                }))
+
                 formatted_record = super().format(record)
-                preamble = formatted_record[0:formatted_record.rfind(record.message)]
-                return '\n'.join(f'{preamble}{line}'.rstrip() for line in record.message.split('\n'))
+                if formatted_record.startswith(preamble):
+                    body = formatted_record[len(preamble):]
+                else:
+                    preamble = ''
+                    body = formatted_record
+                return '\n'.join(f'{preamble}{line}'.rstrip() for line in body.split('\n'))
 
         class _LateBindingStreamHandler(logging.StreamHandler[TextIO]):
             """Late-bindable `StreamHandler`."""  # noqa: D204
