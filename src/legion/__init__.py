@@ -12,7 +12,7 @@ case the code may be useful to others.
 
 ## API reference
 {}
-"""  # noqa: D400, D415
+"""  # ruff: ignore[D400,D415]
 import ast
 import contextlib
 from copy import deepcopy
@@ -123,7 +123,7 @@ class LegionLogger(logging.Logger):
         self.indent_level: int = 0
         self.indentation = ''
 
-    def makeRecord(self, *args: Any, **kwargs: Any) -> logging.LogRecord:  # noqa: ANN401, N802
+    def makeRecord(self, *args: Any, **kwargs: Any) -> logging.LogRecord:  # ruff: ignore[ANN401,N802]
         """Create a new logging record with indentation.
 
         Used internally by logger objects, can be called manually, too.
@@ -174,7 +174,7 @@ class LegionLogger(logging.Logger):
     def config(self,
         full_log_output: str | Path | None = None,
         main_log_output: str | Path | None = None,
-        console: bool = True,  # noqa: FBT001, FBT002
+        console: bool = True,  # ruff: ignore[FBT001,FBT002]
     ) -> None:
         """Configure logger.
 
@@ -736,7 +736,7 @@ def format_oserror(context: str, exc: OSError) -> str:
     return f'{exc_label} [{munged['errcodes']}] {context} {paths}.\n{munged['strerror']}.'
 
 
-def get_credentials(credentials_path: Path = Path.home() / '.credentials') -> dict[str, Any] | None:  # noqa: B008
+def get_credentials(credentials_path: Path = Path.home() / '.credentials') -> dict[str, Any] | None:  # ruff: ignore[B008]
     """Read credentials from *credentials_path*.
 
     If *credentials_path* is not provided a default path is used. To be
@@ -937,7 +937,7 @@ def _resolve_metadata(metadata: dict[str, Any], eval_prefix: str) -> dict[str, A
         elif isinstance(value, str):
             resolved_value = value.format_map(resolved)
             if eval_prefix and resolved_value.startswith(eval_prefix):
-                return eval(resolved_value.removeprefix(eval_prefix))  # pylint: disable=eval-used  # noqa: S307
+                return eval(resolved_value.removeprefix(eval_prefix))  # pylint: disable=eval-used  # ruff: ignore[S307]
             return resolved_value
         return value
 
@@ -1071,7 +1071,7 @@ def munge_oserror(exc: OSError) -> dict[str, str | None]:
     }
 
 
-def run(command: Sequence[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:  # noqa: ANN401
+def run(command: Sequence[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:  # ruff: ignore[ANN401]
     """Run *command* with convenient defaults.
 
     Run *command*, using *kwargs* as arguments. Just a simple helper for
@@ -1091,7 +1091,7 @@ def run(command: Sequence[str], **kwargs: Any) -> subprocess.CompletedProcess[st
         kwargs['creationflags'] = subprocess.CREATE_NO_WINDOW
 
     # pylint: disable=subprocess-run-check
-    return cast('subprocess.CompletedProcess[str]', subprocess.run(command, **kwargs))  # noqa: S603, PLW1510
+    return cast('subprocess.CompletedProcess[str]', subprocess.run(command, **kwargs))  # ruff: ignore[S603,PLW1510]
 
 
 def timestamp(template: str = '%Y%m%d_%H%M%S') -> str:
@@ -1196,6 +1196,6 @@ if sys.platform == 'win32':
             sys.stdout.flush()
             getch()
 else:
-    def wait_for_keypress(*args: Any, **kwargs: Any) -> None:  # noqa: ANN401
+    def wait_for_keypress(*args: Any, **kwargs: Any) -> None:  # ruff: ignore[ANN401]
         """Stub for platforms where this function is not implemented."""
         raise NotImplementedError
