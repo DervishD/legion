@@ -49,7 +49,7 @@ def test_logging_console_only_handlers() -> None:
     handlers = logging.getLogger('').handlers
 
     for handler in handlers:
-        assert type(handler).__name__ == '_LateBindingStreamHandler'
+        assert type(handler).__name__ == _LateBindingStreamHandler.__name__
         assert isinstance(handler, _LateBindingStreamHandler)
         assert handler.stream_name in ('stdout', 'stderr')
 
