@@ -217,7 +217,7 @@ class LegionLogger(logging.Logger):
 
         if full_log_output:
             formatters['full_log_formatter'] = {
-                '()': _MultilineRecordFormatter,
+                '()': _MultilineLogRecordFormatter,
                 'style': self.__FORMAT_STYLE,
                 'format': self.__LONG_FORMAT,
                 'datefmt': self.__TIMESTAMP_FORMAT,
@@ -233,7 +233,7 @@ class LegionLogger(logging.Logger):
 
         if main_log_output:
             formatters['main_log_formatter'] = {
-                '()': _MultilineRecordFormatter,
+                '()': _MultilineLogRecordFormatter,
                 'style': self.__FORMAT_STYLE,
                 'format': self.__SHORT_FORMAT,
                 'datefmt': self.__TIMESTAMP_FORMAT,
@@ -253,7 +253,7 @@ class LegionLogger(logging.Logger):
                 return record.levelno == logging.INFO
 
             formatters['console_formatter'] = {
-                '()': _MultilineRecordFormatter,
+                '()': _MultilineLogRecordFormatter,
                 'style': self.__FORMAT_STYLE,
                 'format': self.__CONSOLE_FORMAT,
             }
@@ -280,7 +280,7 @@ class LegionLogger(logging.Logger):
         dictConfig(logging_configuration)
 
 
-class _MultilineRecordFormatter(logging.Formatter):
+class _MultilineLogRecordFormatter(logging.Formatter):
     """Simple custom logging formatter with multiline support."""
 
     def format(self, record: logging.LogRecord) -> str:
