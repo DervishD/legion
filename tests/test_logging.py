@@ -68,7 +68,7 @@ def test_logging_no_handlers() -> None:
 
 
 class OutputSpec(NamedTuple):
-    """Expected output abstraction."""  # noqa: D204
+    """Expected output abstraction."""  # ruff: ignore[D204]
     produces_main_log: bool
     produces_full_log: bool
     produces_stdout: bool

@@ -26,5 +26,5 @@ def test_timestamp(monkeypatch: pytest.MonkeyPatch) -> None:
     timestamp(format_string)
 
     assert strftime_spy.called
-    assert strftime_spy.call_count == 2  # noqa: PLR2004
+    assert strftime_spy.call_count == 2  # ruff: ignore[PLR2004]
     assert strftime_spy.calls == [(time_string, ('%Y%m%d_%H%M%S',), {}),(time_string, (format_string,), {})]

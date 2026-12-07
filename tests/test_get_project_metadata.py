@@ -122,7 +122,7 @@ def test__load_pyproject__invalid_toml(tmp_path: Path) -> None:
 
 
 class MockCompletedProcess:
-    """Mock implementation of `subprocess.CompletedProcess`."""  # noqa: D204
+    """Mock implementation of `subprocess.CompletedProcess`."""  # ruff: ignore[D204]
     def __init__(self, returncode: int, stdout: str) -> None:
         """."""
         self.returncode = returncode

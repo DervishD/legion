@@ -57,8 +57,8 @@ if TYPE_CHECKING:
 def test_excepthook__get_exception_chain(code: str, expected: list[tuple[str, str]]) -> None:
     """Test `_get_exception_chain()`."""
     try:
-        exec(code)  # noqa: S102  # pylint: disable=exec-used
-    except Exception as exc:  # noqa: BLE001  # pylint: disable=broad-exception-caught
+        exec(code)  # ruff: ignore[S102]  # pylint: disable=exec-used
+    except Exception as exc:  # ruff: ignore[BLE001]  # pylint: disable=broad-exception-caught
         chain = _get_exception_chain(exc)
         chain = [(type(exc).__name__, marker) for (exc, marker) in chain]
         assert chain == expected
@@ -110,7 +110,7 @@ def test_excepthook_keyboard_interrupt_handling() -> None:
         id='test_excepthook__munge_exception_args_oserror_void',
     ),
     pytest.param(
-        Exception('example message', 42, 3.14, True),  # noqa: FBT003
+        Exception('example message', 42, 3.14, True),  # ruff: ignore[FBT003]
         [
             ('  str', 'example message'),
             ('  int', 42),

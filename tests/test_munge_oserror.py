@@ -14,7 +14,7 @@ class MockOSError:
     This class allows precise control over all possible arguments of a
     real `OSError` exception, including the ones that may be not present
     depending on the platform, the particular `OSError` subclass, etc.
-    """  # noqa: D204
+    """  # ruff: ignore[D204]
     def __init__(self,  # pylint: disable=too-many-arguments,too-many-positional-arguments
         errno: int | None = None,
         strerror: str | None = None,
