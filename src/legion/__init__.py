@@ -201,47 +201,6 @@ class LegionLogger(logging.Logger):
         - If all file paths are `None` and *console* is `False`,
             **NO LOGGING OUTPUT IS PRODUCED AT ALL**.
         """
-        class _MultilineRecordFormatter(logging.Formatter):
-            """Simple custom formatter with multiline support."""  # noqa: D204
-            def format(self, record: logging.LogRecord) -> str:
-                """Format multiline records.
-
-                They are processed so they look like multiple records.
-                """
-                if not hasattr(record, 'indentation'):
-                    record.indentation = ''
-
-                preamble = super().format(logging.makeLogRecord({
-                    **record.__dict__,
-                    'msg': '',
-                    'args': None,
-                    'exc_info': None,
-                    'exc_text': None,
-                    'stack_info': None,
-                }))
-
-                formatted_record = super().format(record)
-                if formatted_record.startswith(preamble):
-                    body = formatted_record[len(preamble):]
-                else:
-                    preamble = ''
-                    body = formatted_record
-                return '\n'.join(f'{preamble}{line}'.rstrip() for line in body.split('\n'))
-
-        class _LateBindingStreamHandler(logging.StreamHandler[TextIO]):
-            """Late-bindable `StreamHandler`."""  # noqa: D204
-            def __init__(self, stream_name: str) -> None:
-                """."""
-                super().__init__()
-                self.stream_name = stream_name
-            @property
-            def stream(self) -> TextIO:
-                """Get the current stream object."""
-                return cast('TextIO', getattr(sys, self.stream_name))
-            @stream.setter
-            def stream(self, _: TextIO) -> None:  # pyright: ignore[reportIncompatibleVariableOverride]
-                pass
-
         logging_configuration: dict[str, Any] = {
             'version': 1,
             'disable_existing_loggers': False,
@@ -319,6 +278,52 @@ class LegionLogger(logging.Logger):
         logging_configuration['handlers'] = handlers
         logging_configuration['loggers']['']['handlers'] = handlers.keys()
         dictConfig(logging_configuration)
+
+
+class _MultilineRecordFormatter(logging.Formatter):
+    """Simple custom logging formatter with multiline support."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        """Format multiline records.
+
+        They are processed so they look like multiple records, and they
+        support the `indentation` format placeholder.
+        """
+        if not hasattr(record, 'indentation'):
+            record.indentation = ''
+
+        preamble = super().format(logging.makeLogRecord({
+            **record.__dict__,
+            'msg': '',
+            'args': None,
+            'exc_info': None,
+            'exc_text': None,
+            'stack_info': None,
+        }))
+
+        formatted_record = super().format(record)
+        if formatted_record.startswith(preamble):
+            body = formatted_record[len(preamble):]
+        else:
+            preamble = ''
+            body = formatted_record
+        return '\n'.join(f'{preamble}{line}'.rstrip() for line in body.split('\n'))
+
+
+class _LateBindingStreamHandler(logging.StreamHandler[TextIO]):
+    """Late-bindable `logging.StreamHandler`."""
+
+    def __init__(self, stream_name: str) -> None:
+        """."""
+        super().__init__()
+        self.stream_name = stream_name
+    @property
+    def stream(self) -> TextIO:
+        """Get the current stream object."""
+        return cast('TextIO', getattr(sys, self.stream_name))
+    @stream.setter
+    def stream(self, _: TextIO) -> None:  # pyright: ignore[reportIncompatibleVariableOverride]
+        pass
 
 
 def _indent_markdown(markdown: str) -> str:
