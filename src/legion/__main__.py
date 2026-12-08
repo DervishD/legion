@@ -14,7 +14,7 @@ def main() -> None:
         msg = f'{metadata = !r}'
         raise RuntimeError(msg)
 
-    readme_path = Path(metadata['project_root']).resolve() / metadata['project']['readme']
+    readme_path = Path(metadata['project_root']) / metadata['project']['readme']
     readme_path.write_text(docs(), encoding='utf-8', newline='\n')
 
 
