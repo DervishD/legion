@@ -71,7 +71,7 @@ Since this is many, it's *legion*. This package (currently, a single module) con
         - **File logging**
             - *full_log_output*: receives *all* messages in detailed format (including a timestamp and some debugging info).
             - *main_log_output*: receives messages with severity `logging.INFO` or higher, with a simpler format but also timestamped.
-            - If a file path is `None`, it is not created.
+            - If a file path is `None` or empty, it is not created.
         - **Console logging** (if *console* is `True`):
             - No timestamps are included in the messages.
             - Messages with severity of exactly `logging.INFO` go to the standard output stream.
