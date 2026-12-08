@@ -87,7 +87,7 @@ class LegionLogger(logging.Logger):
     # Option 1: Replace the default Logger globally.
     # Using `logging.setLoggerClass()` affects *all* subsequent
     # `logging.getLogger()` calls!
-    logging.setLoggerClass(legion.Logger)
+    logging.setLoggerClass(legion.LegionLogger)
     logger = logging.getLogger(__name__)
 
     # Option 2: Use `legion` provided shortcut to get a logger directly.
@@ -831,7 +831,7 @@ def get_desktop_path() -> Path | None:
 
 
 def get_logger(name: str) -> LegionLogger:
-    """Get an instance of `legion.Logger` with the specified *name*.
+    """Get a `legion.LegionLogger` instance with the specified *name*.
 
     Unlike `logging.getLogger()`, the argument is **not** optional, so
     the root logger is **never** returned by default.
