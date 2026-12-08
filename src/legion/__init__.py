@@ -171,10 +171,13 @@ class LegionLogger(logging.Logger):
         """Decrement current logging indentation level."""
         self.__set_indent_level(self.__DECREASE_INDENT_SYMBOL)
 
-    def config(self,
+    def config(self, *,  # pylint: disable=too-many-arguments  # ruff: ignore[PLR0913]
         full_log_output: str | Path | None = None,
         main_log_output: str | Path | None = None,
-        console: bool = True,  # ruff: ignore[FBT001,FBT002]
+        console: bool = True,
+        full_log_format: str = __LONG_FORMAT,
+        main_log_format: str = __SHORT_FORMAT,
+        console_format: str = __CONSOLE_FORMAT,
     ) -> None:
         """Configure logger.
 
@@ -198,8 +201,29 @@ class LegionLogger(logging.Logger):
             standard output stream.
             - Messages with severity of `logging.WARNING` or higher go
             to the standard error stream.
-        - If all file paths are `None` and *console* is `False`,
-            **NO LOGGING OUTPUT IS PRODUCED AT ALL**.
+        - If all file paths are `None` (or empty), **and** *console* is
+            `False`, then **NO LOGGING OUTPUT IS PRODUCED AT ALL**.
+
+        The default record formats can be overridden with:
+        - *full_log_format*: format for the *full_log_output* file.
+        - *main_log_format*: format for the *main_log_output* file.
+        - *console_format*: format for console streams.
+
+        The formats use `str.format()` (`{`) style and can reference any
+        standard `logging.LogRecord` attribute plus `indentation`, that
+        is, the current indentation string as set by `self.set_indent()`
+        or the `self.indent()`/`self.dedent()` methods.
+
+        The logger is set up by passing the configuration built from the
+        arguments to `logging.dictConfig()`, so if the configuration is
+        ill-formed, for example because of an non-writeable output path
+        or an invalid format string, the standard library function will
+        raise an exception.
+
+        **Note**: the previous logging configuration is already cleared
+        when an exception is raised by `logging.dictConfig()`, so even
+        if those exceptions are caught, the logging system will probably
+        not be usable unless configured again.
         """
         formatters: dict[str, Any] = {}
         handlers: dict[str, Any] = {}
@@ -215,27 +239,27 @@ class LegionLogger(logging.Logger):
         }
 
         if full_log_output:
-            output_config.append(self.__build_output_config('full_log', self.__LONG_FORMAT, logging.NOTSET,
+            output_config.append(self.__build_output_config('full_log', full_log_format, logging.NOTSET,
                 file_handler_common_config | {
                     'filename': full_log_output,
                 },
             ))
 
         if main_log_output:
-            output_config.append(self.__build_output_config('main_log', self.__SHORT_FORMAT, logging.INFO,
+            output_config.append(self.__build_output_config('main_log', main_log_format, logging.INFO,
                 file_handler_common_config | {
                     'filename': main_log_output,
                 },
             ))
 
         if console:
-            output_config.append(self.__build_output_config('stdout', self.__CONSOLE_FORMAT, logging.NOTSET,
+            output_config.append(self.__build_output_config('stdout', console_format, logging.NOTSET,
                 console_handler_common_config | {
                     'stream_name': 'stdout',
                     'filters': [lambda record: cast('logging.LogRecord', record).levelno == logging.INFO],
                 },
             ))
-            output_config.append(self.__build_output_config('stderr', self.__CONSOLE_FORMAT, logging.WARNING,
+            output_config.append(self.__build_output_config('stderr', console_format, logging.WARNING,
                 console_handler_common_config | {
                     'stream_name': 'stderr',
                 },

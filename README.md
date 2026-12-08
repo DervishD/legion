@@ -55,9 +55,13 @@ Since this is many, it's *legion*. This package (currently, a single module) con
     - `dedent() -> None`\
         Decrement current logging indentation level.
     - `config(`\
+        `    *,`\
         `    full_log_output: str | pathlib.Path | None = None,`\
         `    main_log_output: str | pathlib.Path | None = None,`\
-        `    console: bool = True`\
+        `    console: bool = True,`\
+        `    full_log_format: str = __LONG_FORMAT,`\
+        `    main_log_format: str = __SHORT_FORMAT,`\
+        `    console_format: str = __CONSOLE_FORMAT`\
         `) -> None`\
         Configure logger.
 
@@ -72,7 +76,18 @@ Since this is many, it's *legion*. This package (currently, a single module) con
             - No timestamps are included in the messages.
             - Messages with severity of exactly `logging.INFO` go to the standard output stream.
             - Messages with severity of `logging.WARNING` or higher go to the standard error stream.
-        - If all file paths are `None` and *console* is `False`, **NO LOGGING OUTPUT IS PRODUCED AT ALL**.
+        - If all file paths are `None` (or empty), **and** *console* is `False`, then **NO LOGGING OUTPUT IS PRODUCED AT ALL**.
+
+        The default record formats can be overridden with:
+        - *full_log_format*: format for the *full_log_output* file.
+        - *main_log_format*: format for the *main_log_output* file.
+        - *console_format*: format for console streams.
+
+        The formats use `str.format()` (`{`) style and can reference any standard `logging.LogRecord` attribute plus `indentation`, that is, the current indentation string as set by `self.set_indent()` or the `self.indent()`/`self.dedent()` methods.
+
+        The logger is set up by passing the configuration built from the arguments to `logging.dictConfig()`, so if the configuration is ill-formed, for example because of an non-writeable output path or an invalid format string, the standard library function will raise an exception.
+
+        **Note**: the previous logging configuration is already cleared when an exception is raised by `logging.dictConfig()`, so even if those exceptions are caught, the logging system will probably not be usable unless configured again.
 - `docs() -> str`\
     Return this module documentation rendered in Markdown format.
 - `ensure_utf8_output(`\
