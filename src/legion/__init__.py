@@ -482,8 +482,6 @@ class _DocstringVisitor(ast.NodeVisitor):
         if name.startswith('__') or (name not in __all__ and not self._within_class_definition):
             return
 
-        doc_fragment = f'`{name}('
-
         if self._within_class_definition:
             if node.args.posonlyargs and node.args.posonlyargs[0].arg == 'self':
                 node.args.posonlyargs.pop(0)  # pragma: no cover  # Until posonlyargs are used in the module.
@@ -637,7 +635,6 @@ def _munge_exception_traceback(exc: BaseException) -> list[tuple[str, str, str, 
     if available (or an empty string if not). All elements are strings,
     including the frame line number.
     """
-    # """Extract traceback as a formatted string."""
     munged_traceback: list[tuple[str, str, str, str]] = []
     for frame in tb.extract_tb(exc.__traceback__):
         frame.lineno = frame.lineno or 1
