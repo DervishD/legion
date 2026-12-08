@@ -35,6 +35,11 @@ from typing import cast, TextIO, TYPE_CHECKING
 
 from .about import REPOSITORY, VERSION
 
+if sys.platform == 'win32':
+    from ctypes import byref, c_uint, create_unicode_buffer, Structure, windll
+    from ctypes.wintypes import BYTE, DWORD, LPWSTR, MAX_PATH as _MAX_PATH_LEN, WORD
+    from msvcrt import get_osfhandle, getch
+
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
     from io import TextIOWrapper
@@ -58,12 +63,6 @@ __all__: list[str] = [  # pylint: disable=unused-variable
     'timestamp',
     'wait_for_keypress',
 ]
-
-
-if sys.platform == 'win32':
-    from ctypes import byref, c_uint, create_unicode_buffer, Structure, windll
-    from ctypes.wintypes import BYTE, DWORD, LPWSTR, MAX_PATH as _MAX_PATH_LEN, WORD
-    from msvcrt import get_osfhandle, getch
 
 
 class LegionLogger(logging.Logger):
