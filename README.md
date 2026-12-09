@@ -237,6 +237,11 @@ Since this is many, it's *legion*. This package (currently, a single module) con
 
     The function is actually a simple alias for `strftime()`, but using a default common `template` for the formatting string. Actually, any valid `strftime()` compatible formatting string can be used.
 - `wait_for_keypress(`\
+    `    *_args: object,`\
+    `    **_kwargs: object`\
+    `) -> None`\
+    Stub for platforms where this function is not implemented.
+- `wait_for_keypress(`\
     `    prompt: str = '\nPress any key to continue...'`\
     `) -> None`\
     Wait for a keypress to continue in particular circumstances.
@@ -248,8 +253,3 @@ Since this is many, it's *legion*. This package (currently, a single module) con
     **Note**: there is no standard method of knowing if a console is transient or not, so determining console transience is entirely based on heuristics.
 
     **Note**: is up to the importer to register this function with `atexit.register()`, to call it explicitly, or to use it only if the importer is running as a script instead of being imported.
-- `wait_for_keypress(`\
-    `    *args: typing.Any,`\
-    `    **kwargs: typing.Any`\
-    `) -> None`\
-    Stub for platforms where this function is not implemented.

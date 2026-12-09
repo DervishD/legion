@@ -433,7 +433,7 @@ class _DocstringVisitor(ast.NodeVisitor):
 
     def get_full_docs(self) -> str:
         """Get the full docs so far retrieved."""
-        return ''.join(self._class_fragments + self._function_fragments)
+        return ''.join(self._class_fragments + sorted(self._function_fragments))
 
     def _qualify_names(self, string: str) -> str:
         """Replace all bare names with fully qualified names."""
