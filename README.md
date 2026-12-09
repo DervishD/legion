@@ -237,11 +237,6 @@ Since this is many, it's *legion*. This package (currently, a single module) con
 
     The function is actually a simple alias for `strftime()`, but using a default common `template` for the formatting string. Actually, any valid `strftime()` compatible formatting string can be used.
 - `wait_for_keypress(`\
-    `    *_args: object,`\
-    `    **_kwargs: object`\
-    `) -> None`\
-    Stub for platforms where this function is not implemented.
-- `wait_for_keypress(`\
     `    prompt: str = '\nPress any key to continue...'`\
     `) -> None`\
     Wait for a keypress to continue in particular circumstances.
@@ -249,6 +244,8 @@ Since this is many, it's *legion*. This package (currently, a single module) con
     If `sys.stdout` is attached to a transient console, the function prints a *prompt* message indicating that the program is paused until a key is pressed. If no *prompt* is provided as argument, a default string (in English) is used instead.
 
     It is a good idea to include a leading new line character in the *prompt* message to ensure it is clearly separated from previous output from the program.
+
+    On platforms other than `win32`, `NotImplementedError` is raised.
 
     **Note**: there is no standard method of knowing if a console is transient or not, so determining console transience is entirely based on heuristics.
 

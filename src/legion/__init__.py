@@ -1140,6 +1140,37 @@ def timestamp(template: str = '%Y%m%d_%H%M%S') -> str:
     return strftime(template)
 
 
+def wait_for_keypress(prompt: str = '\nPress any key to continue...') -> None:
+    """Wait for a keypress to continue in particular circumstances.
+
+    If `sys.stdout` is attached to a transient console, the function
+    prints a *prompt* message indicating that the program is paused
+    until a key is pressed. If no *prompt* is provided as argument,
+    a default string (in English) is used instead.
+
+    It is a good idea to include a leading new line character in the
+    *prompt* message to ensure it is clearly separated from previous
+    output from the program.
+
+    On platforms other than `win32`, `NotImplementedError` is raised.
+
+    **Note**: there is no standard method of knowing if a console is
+    transient or not, so determining console transience is entirely
+    based on heuristics.
+
+    **Note**: is up to the importer to register this function with
+    `atexit.register()`, to call it explicitly, or to use it only if
+    the importer is running as a script instead of being imported.
+    """
+    if sys.platform == 'win32':
+        if _has_attached_console() and _is_attached_console_transient():
+            sys.stdout.write(prompt)
+            sys.stdout.flush()
+            getch()
+    else:
+        raise NotImplementedError
+
+
 if sys.platform == 'win32':
     def _has_attached_console() -> bool:
         """Predicate for `wait_for_keypress()`.
@@ -1152,25 +1183,6 @@ if sys.platform == 'win32':
         # a bit more complicated, is needed here. The test below has
         # been adapted from https://stackoverflow.com/a/33168697
         return windll.kernel32.GetConsoleMode(get_osfhandle(sys.stdout.fileno()), byref(c_uint()))   # pragma: no cover
-
-
-    def _get_invocation_name() -> str | None:
-        """Return the invocation name for the current execution.
-
-        Posible return values:
-        - For `python -m package_name`, `__spec__.name`
-        - For `python -m module_name`, `__spec__.parent`
-        - For any other invocation, `pathlib.Path(sys.argv[0]).name`
-
-        Helper for `_is_attached_console_transient()`.
-        """
-        main = sys.modules['__main__']
-        spec = getattr(main, '__spec__', None)
-
-        if spec is not None:
-            return spec.parent or spec.name
-
-        return Path(sys.argv[0]).name
 
 
     def _is_attached_console_transient() -> bool:
@@ -1207,31 +1219,20 @@ if sys.platform == 'win32':
         return True
 
 
-    def wait_for_keypress(prompt: str = '\nPress any key to continue...') -> None:
-        """Wait for a keypress to continue in particular circumstances.
+    def _get_invocation_name() -> str | None:
+        """Return the invocation name for the current execution.
 
-        If `sys.stdout` is attached to a transient console, the function
-        prints a *prompt* message indicating that the program is paused
-        until a key is pressed. If no *prompt* is provided as argument,
-        a default string (in English) is used instead.
+        Posible return values:
+        - For `python -m package_name`, `__spec__.name`
+        - For `python -m module_name`, `__spec__.parent`
+        - For any other invocation, `pathlib.Path(sys.argv[0]).name`
 
-        It is a good idea to include a leading new line character in the
-        *prompt* message to ensure it is clearly separated from previous
-        output from the program.
-
-        **Note**: there is no standard method of knowing if a console is
-        transient or not, so determining console transience is entirely
-        based on heuristics.
-
-        **Note**: is up to the importer to register this function with
-        `atexit.register()`, to call it explicitly, or to use it only if
-        the importer is running as a script instead of being imported.
+        Helper for `_is_attached_console_transient()`.
         """
-        if _has_attached_console() and _is_attached_console_transient():
-            sys.stdout.write(prompt)
-            sys.stdout.flush()
-            getch()
-else:
-    def wait_for_keypress(*args: Any, **kwargs: Any) -> None:  # ruff: ignore[ANN401]
-        """Stub for platforms where this function is not implemented."""
-        raise NotImplementedError
+        main = sys.modules['__main__']
+        spec = getattr(main, '__spec__', None)
+
+        if spec is not None:
+            return spec.parent or spec.name
+
+        return Path(sys.argv[0]).name
