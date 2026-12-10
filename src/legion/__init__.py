@@ -16,6 +16,7 @@ case the code may be useful to others.
 import ast
 import contextlib
 from copy import deepcopy
+from dataclasses import dataclass, field
 from errno import errorcode
 import functools
 from inspect import getsource
@@ -677,110 +678,173 @@ def docs() -> str:
     if __doc__ is None:  # pragma: no cover
         raise RuntimeError
 
-    visitor = _DocstringVisitor()
-    visitor.visit(ast.parse(getsource(sys.modules[__name__])))
+    docs_collector = _APIDocsCollector()
+    docs_collector.visit(ast.parse(getsource(sys.modules[__name__])))
 
-    return _unwrap_markdown(__doc__).format(VERSION, REPOSITORY, visitor.get_full_docs())
+    return _unwrap_markdown(__doc__).format(VERSION, REPOSITORY, docs_collector.get_collected_docs())
 
 
-class _DocstringVisitor(ast.NodeVisitor):
-    """AST visitor for getting docstrings."""
+class _APIDocsCollector(ast.NodeVisitor):
+    """AST visitor for collecting API documentation data.
+
+    It gets the data by calling its `visit()` method on a parsed tree as
+    returned by `ast.parse()`.
+
+    Its `get_collected_docs()` method generates the documentation which
+    has been collected so far.
+    """
 
     def __init__(self) -> None:
         """Initialize."""
         self._import_mapping: dict[str, str] = {}
-        self._within_class_definition = False
-        self._function_fragments: list[str] = []
-        self._class_fragments: list[str] = []
+        self._function_docrecords: list[_FunctionDocRecord] = []
+        self._class_docrecords: list[_ClassDocRecord] = []
+        self._current_class_docrecord: _ClassDocRecord | None = None
 
     def visit_ImportFrom(self, node: ast.ImportFrom) -> None:  # pylint: disable=invalid-name
         """Visit Import node."""
         for alias in node.names:
-            self._import_mapping[alias.asname or alias.name] = f'{node.module}.{alias.asname or alias.name}'
+            self._import_mapping[alias.asname or alias.name] = f'{node.module}.{alias.name}'
 
     def visit_ClassDef(self, node: ast.ClassDef) -> None:  # pylint: disable=invalid-name
         """Visit ClassDef node."""
-        name = node.name
-
-        if name not in __all__:
+        if node.name not in __all__:
             return
 
-        docstring = ast.get_docstring(node)
-        docstring = f'\\\n{_indent_markdown(_unwrap_markdown(docstring))}' if docstring else ''
-        doc_fragment = f'- `{name}`{docstring}\n'
-        self._class_fragments.append(doc_fragment)
-
-        self._within_class_definition = True
+        self._current_class_docrecord = _ClassDocRecord(node.name, ast.get_docstring(node) or '')
+        self._class_docrecords.append(self._current_class_docrecord)
         self.generic_visit(node)
-        self._within_class_definition = False
+        self._current_class_docrecord = None
 
     def visit_FunctionDef(self, node: ast.FunctionDef) -> None:  # pylint: disable=invalid-name
         """Visit FunctionDef node."""
-        name = node.name
-
-        if name.startswith('__') or (name not in __all__ and not self._within_class_definition):
+        class_docrecord = self._current_class_docrecord
+        if node.name.startswith('_') or (node.name not in __all__ and class_docrecord is None):
             return
 
-        if self._within_class_definition:
+        if class_docrecord is not None:
             if node.args.posonlyargs and node.args.posonlyargs[0].arg == 'self':
                 node.args.posonlyargs.pop(0)  # pragma: no cover  # Until posonlyargs are used in the module.
             elif node.args.args and node.args.args[0].arg == 'self':  # pragma: no branch
                 node.args.args.pop(0)
 
-        arguments_fragment = self._format_ast_arguments(node.args)
-        return_annotation = self._qualify_names(ast.unparse(node.returns) if node.returns is not None else '')
-        return_fragment = f' -> {return_annotation}' if return_annotation else ''
+        return_annotation = ast.unparse(node.returns) if node.returns is not None else ''
+        function_docrecord = _FunctionDocRecord(
+            name=node.name,
+            arguments=self._digest_arguments(node.args),
+            return_annotation=self._qualify_names(return_annotation),
+            docstring=ast.get_docstring(node) or '',
+        )
 
-        doc_fragment = f'`{name}({arguments_fragment}){return_fragment}`\\\n'
-
-        docstring = ast.get_docstring(node)
-        doc_fragment += _unwrap_markdown(docstring) if docstring else ''
-
-        doc_fragment = f'- {_indent_markdown(doc_fragment).lstrip()}\n'
-
-        if self._within_class_definition:
-            self._class_fragments.append(f'{_indent_markdown(doc_fragment)}\n')
+        if class_docrecord is None:
+            self._function_docrecords.append(function_docrecord)
         else:
-            self._function_fragments.append(doc_fragment)
+            class_docrecord.methods.append(function_docrecord)
 
-    def get_full_docs(self) -> str:
-        """Get the full docs so far retrieved."""
-        return ''.join(self._class_fragments + sorted(self._function_fragments))
+    def get_collected_docs(self) -> str:
+        """Get the docs retrieved so far."""
+        function_docrecords = sorted(self._function_docrecords, key=lambda function_docrecord: function_docrecord.name)
+        return ''.join(docrecord.to_markdown() for docrecord in self._class_docrecords + function_docrecords)
 
-    def _format_ast_arguments(self, node: ast.arguments) -> str:
-        """Format an ast.arguments *node* to Markdown."""
-        markdown: list[str] = []
+    def _digest_arguments(self, arguments: ast.arguments) -> list[tuple[str, str, str]]:
+        """Get digested information for all *arguments*.
 
-        def _format_ast_arg(arg_node: ast.arg | None, default_expr: ast.expr | None = None) -> str:
-            if arg_node is None:
-                return ''
-            annotation = f': {ast.unparse(arg_node.annotation)}' if arg_node.annotation is not None else ''
-            default_value = f' = {ast.unparse(default_expr)}' if default_expr is not None else ''
-            return f'{arg_node.arg}{self._qualify_names(annotation + default_value)}'
+        Return a list of tuples containing the name, type annotation and
+        default value for all *arguments*. Both the type annotation and
+        the default value are qualified.
 
-        normal_args = node.posonlyargs + node.args
-        normal_defaults = [None] * (len(normal_args) - len(node.defaults)) + node.defaults
-        for index, item in enumerate(zip(normal_args, normal_defaults, strict=True), 1):
-            markdown.append(_format_ast_arg(*item))
-            if index == len(node.posonlyargs):
-                markdown.append('/')  # pragma: no cover  # Until posonlyargs are used in the module.
+        The returned values are strings, but they are not formatted. The
+        only *synthetic* content is the `/` separator of positional only
+        arguments, and prepending `*` to `args` and `**` to `kwargs`.
+        """
+        digested: list[tuple[str, str, str]] = []
 
-        if node.vararg or node.kwonlyargs:
-            markdown.append(f'*{_format_ast_arg(node.vararg)}')
+        positional_arguments = arguments.posonlyargs + arguments.args
+        positional_defaults = [None] * (len(positional_arguments) - len(arguments.defaults)) + arguments.defaults
+        for position, argument in enumerate(zip(positional_arguments, positional_defaults, strict=True), 1):
+            digested.append(self._digest_argument(*argument))
+            if position == len(arguments.posonlyargs):
+                digested.append(('/', '', ''))  # pragma: no cover  # Until posonlyargs are used in the module.
 
-        for arg_node, default_expr in zip(node.kwonlyargs, node.kw_defaults, strict=True):
-            markdown.append(_format_ast_arg(arg_node, default_expr))
+        if arguments.vararg or arguments.kwonlyargs:
+            name, annotation, default_value = self._digest_argument(arguments.vararg)
+            digested.append((f'*{name}', annotation, default_value))
 
-        if node.kwarg:
-            markdown.append(f'**{_format_ast_arg(node.kwarg)}')
+        for argument_node, default_expression_node in zip(arguments.kwonlyargs, arguments.kw_defaults, strict=True):
+            digested.append(self._digest_argument(argument_node, default_expression_node))
 
-        markdown = [f'`{_indent_markdown(arg)}' for arg in markdown]
-        return f'`\\\n{",`\\\n".join(markdown)}`\\\n`' if markdown else ''
+        if arguments.kwarg:
+            name, annotation, default_value = self._digest_argument(arguments.kwarg)
+            digested.append((f'**{name}', annotation, default_value))
+
+        return digested
+
+    def _digest_argument(self,
+        argument: ast.arg | None,
+        default_value_expression: ast.expr | None = None,
+    ) -> tuple[str, str, str]:
+        """Get digested information of a single function argument.
+
+        The argument name and its type annotation are obtained from the
+        *argument* node, and its default value comes from the expression
+        in the *default_value_expression* node.
+
+        Returns a tuple containing three strings with the digested name,
+        annotation and default value for the argument, but they are not
+        formatted.
+
+        The annotation and default value are qualified, though.
+        """
+        if argument is None:
+            return '', '', ''
+        annotation = ast.unparse(argument.annotation) if argument.annotation is not None else ''
+        default_value = ast.unparse(default_value_expression) if default_value_expression is not None else ''
+        return argument.arg, self._qualify_names(annotation), self._qualify_names(default_value)
 
     def _qualify_names(self, string: str) -> str:
         """Replace all bare names with fully qualified names."""
+        if not self._import_mapping:
+            return string
         pattern = rf'\b({'|'.join(re.escape(alias) for alias in self._import_mapping)})\b'
         return re.sub(pattern, lambda match: self._import_mapping[match.group(1)], string)
+
+
+@dataclass
+class _FunctionDocRecord:
+    """Function documentation record."""  # ruff: ignore[D204]
+    name: str
+    docstring: str
+    arguments: list[tuple[str, str, str]]
+    return_annotation: str
+
+    def to_markdown(self) -> str:
+        """Format the function documentation record to Markdown."""
+        argument_subfragments: list[str] = []
+        for name, annotation, default_value in self.arguments:
+            annotation_fragment = f': {annotation}' if annotation else ''
+            default_fragment = f' = {default_value}' if default_value else ''
+            argument_subfragments.append(f'`{_indent_markdown(f'{name}{annotation_fragment}{default_fragment}')}')
+
+        arguments_fragment = f'`\\\n{',`\\\n'.join(argument_subfragments)}`\\\n`' if argument_subfragments else ''
+        return_annotation_fragment = f' -> {self.return_annotation}' if self.return_annotation else ''
+
+        signature_fragment = f'`{self.name}({arguments_fragment}){return_annotation_fragment}`\\\n'
+        docstring_fragment = _unwrap_markdown(self.docstring)
+        return f'- {_indent_markdown(signature_fragment + docstring_fragment).lstrip()}\n'
+
+
+@dataclass
+class _ClassDocRecord:
+    """Class documentation record."""  # ruff: ignore[D204]
+    name: str
+    docstring: str = ''
+    methods: list[_FunctionDocRecord] = field(default_factory=list[_FunctionDocRecord])
+
+    def to_markdown(self) -> str:
+        """Format the class documentation record to Markdown."""
+        docstring_fragment = f'\\\n{_indent_markdown(_unwrap_markdown(self.docstring))}' if self.docstring else ''
+        methods_fragment = ''.join(f'{_indent_markdown(method.to_markdown())}\n' for method in self.methods)
+        return f'- `{self.name}`{docstring_fragment}\n{methods_fragment}'
 
 
 def _unwrap_markdown(markdown: str) -> str:
