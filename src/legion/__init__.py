@@ -103,14 +103,14 @@ class LegionLogger(logging.Logger):
 
     LEVELNAME_MAX_LEN = len(max(logging.getLevelNamesMapping(), key=len))
     LEVELNAME_SEPARATOR = '|'
-    __INCREASE_INDENT_SYMBOL = '+'
-    __DECREASE_INDENT_SYMBOL = '-'
-    __INDENT_CHAR = ' '
-    __FORMAT_STYLE = '{'
-    __TIMESTAMP_FORMAT = '%Y%m%d_%H%M%S'
-    __SHORT_FORMAT = '{asctime} {indentation}{message}'
-    __CONSOLE_FORMAT = '{indentation}{message}'
-    __LONG_FORMAT = (
+    _INCREASE_INDENT_SYMBOL = '+'
+    _DECREASE_INDENT_SYMBOL = '-'
+    _INDENT_CHAR = ' '
+    _FORMAT_STYLE = '{'
+    _TIMESTAMP_FORMAT = '%Y%m%d_%H%M%S'
+    _SHORT_FORMAT = '{asctime} {indentation}{message}'
+    _CONSOLE_FORMAT = '{indentation}{message}'
+    _LONG_FORMAT = (
         '{asctime}.{msecs:04.0f} '
         f'{{levelname:{LEVELNAME_MAX_LEN}}} '
         f'{LEVELNAME_SEPARATOR} '
@@ -139,17 +139,17 @@ class LegionLogger(logging.Logger):
 
         For any other value, `ValueError` is raised.
         """
-        self.__set_indent_level(level)
+        self._set_indent_level(level)
 
     def indent(self) -> None:
         """Increment current logging indentation level."""
-        self.__set_indent_level(self.__INCREASE_INDENT_SYMBOL)
+        self._set_indent_level(self._INCREASE_INDENT_SYMBOL)
 
     def dedent(self) -> None:
         """Decrement current logging indentation level."""
-        self.__set_indent_level(self.__DECREASE_INDENT_SYMBOL)
+        self._set_indent_level(self._DECREASE_INDENT_SYMBOL)
 
-    def __set_indent_level(self, level: int | LiteralString) -> None:
+    def _set_indent_level(self, level: int | LiteralString) -> None:
         """Set current logging indentation to *level*.
 
         If *level* is:
@@ -161,23 +161,23 @@ class LegionLogger(logging.Logger):
 
         Not for public usage, use `self.set_indent(level)` instead.
         """
-        if level == self.__INCREASE_INDENT_SYMBOL:
+        if level == self._INCREASE_INDENT_SYMBOL:
             self.indent_level += 1
-        elif level == self.__DECREASE_INDENT_SYMBOL:
+        elif level == self._DECREASE_INDENT_SYMBOL:
             self.indent_level = max(0, self.indent_level - 1)
         elif isinstance(level, int) and level >= 0:
             self.indent_level = level
         else:
             raise ValueError(level)
-        self.indentation = self.__INDENT_CHAR * self.indent_level
+        self.indentation = self._INDENT_CHAR * self.indent_level
 
     def config(self, *,  # pylint: disable=too-many-arguments  # ruff: ignore[PLR0913]
         full_log_output: str | Path | None = None,
         main_log_output: str | Path | None = None,
         console: bool = True,
-        full_log_format: str = __LONG_FORMAT,
-        main_log_format: str = __SHORT_FORMAT,
-        console_format: str = __CONSOLE_FORMAT,
+        full_log_format: str = _LONG_FORMAT,
+        main_log_format: str = _SHORT_FORMAT,
+        console_format: str = _CONSOLE_FORMAT,
     ) -> None:
         """Configure logger.
 
@@ -239,27 +239,27 @@ class LegionLogger(logging.Logger):
         }
 
         if full_log_output:
-            output_config.append(self.__build_output_config('full_log', full_log_format, logging.NOTSET,
+            output_config.append(self._build_output_config('full_log', full_log_format, logging.NOTSET,
                 file_handler_common_config | {
                     'filename': full_log_output,
                 },
             ))
 
         if main_log_output:
-            output_config.append(self.__build_output_config('main_log', main_log_format, logging.INFO,
+            output_config.append(self._build_output_config('main_log', main_log_format, logging.INFO,
                 file_handler_common_config | {
                     'filename': main_log_output,
                 },
             ))
 
         if console:
-            output_config.append(self.__build_output_config('stdout', console_format, logging.NOTSET,
+            output_config.append(self._build_output_config('stdout', console_format, logging.NOTSET,
                 console_handler_common_config | {
                     'stream_name': 'stdout',
                     'filters': [lambda record: cast('logging.LogRecord', record).levelno == logging.INFO],
                 },
             ))
-            output_config.append(self.__build_output_config('stderr', console_format, logging.WARNING,
+            output_config.append(self._build_output_config('stderr', console_format, logging.WARNING,
                 console_handler_common_config | {
                     'stream_name': 'stderr',
                 },
@@ -280,7 +280,7 @@ class LegionLogger(logging.Logger):
             'loggers': {'': {'level': logging.NOTSET, 'handlers': list(handlers)}},
         })
 
-    def __build_output_config(
+    def _build_output_config(
         self,
         tag: str,
         format_string: str,
@@ -305,9 +305,9 @@ class LegionLogger(logging.Logger):
         formatter = {
             formatter_name: {
                 '()': _MultilineLogRecordFormatter,
-                'style': self.__FORMAT_STYLE,
+                'style': self._FORMAT_STYLE,
                 'format': format_string,
-                'datefmt': self.__TIMESTAMP_FORMAT,
+                'datefmt': self._TIMESTAMP_FORMAT,
             },
         }
         handler = {

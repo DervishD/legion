@@ -59,9 +59,9 @@ Since this is many, it's *legion*. This package (currently, a single module) con
         `    full_log_output: str | pathlib.Path | None = None,`\
         `    main_log_output: str | pathlib.Path | None = None,`\
         `    console: bool = True,`\
-        `    full_log_format: str = __LONG_FORMAT,`\
-        `    main_log_format: str = __SHORT_FORMAT,`\
-        `    console_format: str = __CONSOLE_FORMAT`\
+        `    full_log_format: str = _LONG_FORMAT,`\
+        `    main_log_format: str = _SHORT_FORMAT,`\
+        `    console_format: str = _CONSOLE_FORMAT`\
         `) -> None`\
         Configure logger.
 
