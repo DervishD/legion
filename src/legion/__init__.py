@@ -120,7 +120,7 @@ class LegionLogger(logging.Logger):
         """Initialize logger with a *name* and an optional *level*."""
         super().__init__(name, level)
         self.indent_level: int = 0
-        self.indentation = ''
+        self.indentation: str = ''
 
     def makeRecord(self, *args: Any, **kwargs: Any) -> logging.LogRecord:  # ruff: ignore[ANN401,N802]
         """Create a new logging record with indentation.
@@ -130,6 +130,23 @@ class LegionLogger(logging.Logger):
         record = super().makeRecord(*args, **kwargs)
         record.indentation = self.indentation
         return record
+
+    def set_indent(self, level: int) -> None:
+        """Set current logging indentation to *level*.
+
+        *level* can be any positive integer or zero.
+
+        For any other value, `ValueError` is raised.
+        """
+        self.__set_indent_level(level)
+
+    def indent(self) -> None:
+        """Increment current logging indentation level."""
+        self.__set_indent_level(self.__INCREASE_INDENT_SYMBOL)
+
+    def dedent(self) -> None:
+        """Decrement current logging indentation level."""
+        self.__set_indent_level(self.__DECREASE_INDENT_SYMBOL)
 
     def __set_indent_level(self, level: int | LiteralString) -> None:
         """Set current logging indentation to *level*.
@@ -152,23 +169,6 @@ class LegionLogger(logging.Logger):
         else:
             raise ValueError(level)
         self.indentation = self.__INDENT_CHAR * self.indent_level
-
-    def set_indent(self, level: int) -> None:
-        """Set current logging indentation to *level*.
-
-        *level* can be any positive integer or zero.
-
-        For any other value, `ValueError` is raised.
-        """
-        self.__set_indent_level(level)
-
-    def indent(self) -> None:
-        """Increment current logging indentation level."""
-        self.__set_indent_level(self.__INCREASE_INDENT_SYMBOL)
-
-    def dedent(self) -> None:
-        """Decrement current logging indentation level."""
-        self.__set_indent_level(self.__DECREASE_INDENT_SYMBOL)
 
     def config(self, *,  # pylint: disable=too-many-arguments  # ruff: ignore[PLR0913]
         full_log_output: str | Path | None = None,
@@ -291,7 +291,7 @@ class LegionLogger(logging.Logger):
         The *tag* string is used to build both the name of the formatter
         (`<tag>_formatter`) and the handler (`<tag>_handler`).
 
-        The handler's logging level is set to *logging_level*^.
+        The handler's logging level is set to *logging_level*.
 
         The *handler_settings* dictionary holds whatever is specific to
         the configuration of the handler type for this output. It does
@@ -317,6 +317,22 @@ class LegionLogger(logging.Logger):
             },
         }
         return formatter, handler
+
+
+class _LateBindingStreamHandler(logging.StreamHandler[TextIO]):
+    """Late-bindable `logging.StreamHandler`."""
+
+    def __init__(self, stream_name: str) -> None:
+        """."""
+        super().__init__()
+        self.stream_name = stream_name
+    @property
+    def stream(self) -> TextIO:
+        """Get the current stream object."""
+        return cast('TextIO', getattr(sys, self.stream_name))
+    @stream.setter
+    def stream(self, _: TextIO) -> None:  # pyright: ignore[reportIncompatibleVariableOverride]
+        pass
 
 
 class _MultilineLogRecordFormatter(logging.Formatter):
@@ -349,205 +365,118 @@ class _MultilineLogRecordFormatter(logging.Formatter):
         return '\n'.join(f'{preamble}{line}'.rstrip() for line in body.split('\n'))
 
 
-class _LateBindingStreamHandler(logging.StreamHandler[TextIO]):
-    """Late-bindable `logging.StreamHandler`."""
+def get_logger(name: str) -> LegionLogger:
+    """Get a `legion.LegionLogger` instance with the specified *name*.
 
-    def __init__(self, stream_name: str) -> None:
-        """."""
-        super().__init__()
-        self.stream_name = stream_name
-    @property
-    def stream(self) -> TextIO:
-        """Get the current stream object."""
-        return cast('TextIO', getattr(sys, self.stream_name))
-    @stream.setter
-    def stream(self, _: TextIO) -> None:  # pyright: ignore[reportIncompatibleVariableOverride]
-        pass
+    Unlike `logging.getLogger()`, the argument is **not** optional, so
+    the root logger is **never** returned by default.
 
+    This function temporarily registers `legion.Logger` as the default
+    logger class, so the returned logger type is always guaranteed to be
+    `legion.Logger`, no matter what other logger classes are registered.
 
-def _indent_markdown(markdown: str) -> str:
-    """Indent all lines in *text_block* by 4 spaces.
+    This is a convenience function to avoid having to register the class
+    by hand, instantiate the logger, restore the previous class, etc.
 
-    The indentation is four spaces as per Markdown specification.
-
-    Lines which only contain whitespace after indenting are stripped.
+    If a logger named *name* already exists in the logging registry, but
+    under a different class, the function raises. This can happen if for
+    some reason `logging.getLogger()` (or a different logger class) is
+    used to create a logger with the same name before this function was
+    called. The exception argument is the actual fully qualified type of
+    the existing logger.
     """
-    indentation = ' ' * 4  # Markdown spec requirement.
-    return '\n'.join(f'{indentation}{line}'.rstrip() for line in markdown.splitlines())
+    previous = logging.getLoggerClass()
+    logging.setLoggerClass(LegionLogger)
+    logger = None
+    try:
+        logger = logging.getLogger(name)
+    finally:
+        logging.setLoggerClass(previous)
+
+    if not isinstance(logger, LegionLogger):
+        wrong_type = f'{type(logger).__module__}.{type(logger).__name__}'
+        raise TypeError(wrong_type)
+    return logger
 
 
-def _unwrap_markdown(markdown: str) -> str:
-    """Unwrap *markdown* formatted text.
+def excepthook(
+    exc_type: type[BaseException],
+    exc_value: BaseException,
+    exc_traceback: TracebackType | None,
+    *,
+    heading: str = 'Unhandled exception',
+) -> None:
+    """Log diagnostic information about unhandled exceptions.
 
-    Remove line breaks from *markdown*, preserving Markdown formatting
-    where possible, including lists, hard line breaks, paragraphs, etc.
+    Intended for use as the default exception hook via `sys.excepthook`,
+    either directly, via `functools.partial()`, or through an equivalent
+    mechanism.
+
+    Diagnostic information about the unhandled exception is logged using
+    *exc_type*, *exc_value*, and *exc_traceback* arguments.
+
+    The output is formatted as follows: the first line consists of the
+    *heading* and the exception type name in parentheses. Any remaining
+    diagnostic information is logged on subsequent lines as needed, and
+    with a default indentation. If no *heading* is provided, a default
+    string is used instead.
+
+    Additional information is taken from the tuple of arguments passed
+    to the exception constructor, with one entry per line including the
+    type and the value for each argument.
+
+    For `OSError` (and derived) exceptions these arguments are not very
+    informative, so the specific attributes of this exception family are
+    logged instead, one per line.
+
+    Finally, a traceback is included if available.
+
+    `KeyboardInterrupt` exceptions are not logged. Instead, the default
+    exception hook is called to preserve keyboard interrupt behavior.
     """
-    unwrapped: list[str] = []
-    paragraph = ''
-    lines = iter(markdown.splitlines())
-    for line in lines:
-        rstripped_line = line.rstrip()
+    if issubclass(exc_type, KeyboardInterrupt):
+        sys.__excepthook__(exc_type, exc_value, exc_traceback)
+        return
 
-        if not rstripped_line:
-            paragraph = f'{paragraph}{'\n' if paragraph else ''}'
-            unwrapped.append(paragraph)
-            paragraph = ''
-        elif rstripped_line.endswith('<br>'):
-            paragraph = f'{f'{paragraph}\n' if paragraph else ''}{rstripped_line.replace('<br>', '\\')}'
-            unwrapped.append(paragraph)
-            paragraph = ''
-        elif rstripped_line.lstrip().startswith('- '):
-            unwrapped.append(paragraph)
-            paragraph = rstripped_line
-        elif rstripped_line.lstrip().startswith('```'):
-            unwrapped.append(paragraph)
-            unwrapped.append(rstripped_line)
-            for quotedline in lines:  # pragma: no branch
-                rstripped_quoted_line = quotedline.rstrip()
-                unwrapped.append(rstripped_quoted_line)
-                if rstripped_quoted_line.lstrip() == '```':
-                    break
-            paragraph = ''
-        elif rstripped_line.startswith(('# ', '## ', '> ')):
-            paragraph = f'{paragraph}{'\n' if paragraph else ''}{rstripped_line}'
-            unwrapped.append(paragraph)
-            paragraph = ''
-        elif paragraph:
-            paragraph += f'{' ' if paragraph else ''}{rstripped_line.lstrip()}'
+    chain = _get_exception_chain(exc_value)
+    message = ''
+    for exc, chain_marker in chain:
+        message += _format_exception(exc, chain_marker) + '\n'
+
+    logger = get_logger(__name__)
+    logger.error(format_message(heading, message.rstrip()))
+
+
+def _get_exception_chain(exc: BaseException) -> list[tuple[BaseException, str]]:
+    """Get an exception chain from *exc*.
+
+    Return a list with one item per exception in *exc* chain. The chain
+    is reversed, so the first element in the returned chain is the last
+    exception in *exc* chain, the root cause for the chain. This is so
+    the returned chain is expressed in *chronological* order, with the
+    cause first, instead of the Python's default *structural* order with
+    the effect, the last unhandled exception, appears first.
+    """
+    chain: list[tuple[BaseException, str]] = []
+    seen: set[int] = set()
+    cause___marker = ' __cause__ '  # Both markers must have same length.
+    context_marker = '__context__'  # Both markers must have same length.
+
+    while id(exc) not in seen:  # pragma: no branch
+        seen.add(id(exc))  # Avoids technically 'impossible' cycles.
+
+        if exc.__cause__ is not None:
+            chain.append((exc, cause___marker))
+            exc = exc.__cause__
+        elif exc.__context__ is not None and not exc.__suppress_context__:
+            chain.append((exc, context_marker))
+            exc = exc.__context__
         else:
-            paragraph = rstripped_line
-    unwrapped.append(paragraph)
+            chain.append((exc, ''))
+            break
 
-    return '\n'.join(unwrapped).rstrip()
-
-
-class _DocstringVisitor(ast.NodeVisitor):
-    """AST visitor for getting docstrings."""
-
-    def __init__(self) -> None:
-        """Initialize."""
-        self._import_mapping: dict[str, str] = {}
-        self._within_class_definition = False
-        self._function_fragments: list[str] = []
-        self._class_fragments: list[str] = []
-
-    def get_full_docs(self) -> str:
-        """Get the full docs so far retrieved."""
-        return ''.join(self._class_fragments + sorted(self._function_fragments))
-
-    def _qualify_names(self, string: str) -> str:
-        """Replace all bare names with fully qualified names."""
-        pattern = rf'\b({'|'.join(re.escape(alias) for alias in self._import_mapping)})\b'
-        return re.sub(pattern, lambda match: self._import_mapping[match.group(1)], string)
-
-    def _format_ast_arguments(self, node: ast.arguments) -> str:
-        """Format an ast.arguments *node* to Markdown."""
-        markdown: list[str] = []
-
-        def _format_ast_arg (arg_node: ast.arg | None, default_expr: ast.expr | None = None) -> str:
-            if arg_node is None:
-                return ''
-            annotation = f': {ast.unparse(arg_node.annotation)}' if arg_node.annotation is not None else ''
-            default_value = f' = {ast.unparse(default_expr)}' if default_expr is not None else ''
-            return f'{arg_node.arg}{self._qualify_names(annotation + default_value)}'
-
-        normal_args = node.posonlyargs + node.args
-        normal_defaults = [None] * (len(normal_args) - len(node.defaults)) + node.defaults
-        for index, item in enumerate(zip(normal_args, normal_defaults, strict=True), 1):
-            markdown.append(_format_ast_arg(*item))
-            if index == len(node.posonlyargs):
-                markdown.append('/')  # pragma: no cover  # Until posonlyargs are used in the module.
-
-        if node.vararg or node.kwonlyargs:
-            markdown.append(f'*{_format_ast_arg(node.vararg)}')
-
-        for arg_node, default_expr in zip(node.kwonlyargs, node.kw_defaults, strict=True):
-            markdown.append(_format_ast_arg(arg_node, default_expr))
-
-        if node.kwarg:
-            markdown.append(f'**{_format_ast_arg(node.kwarg)}')
-
-        markdown = [f'`{_indent_markdown(arg)}' for arg in markdown]
-        return f'`\\\n{",`\\\n".join(markdown)}`\\\n`' if markdown else ''
-
-    def visit_ImportFrom(self, node: ast.ImportFrom) -> None:  # pylint: disable=invalid-name
-        """Visit Import node."""
-        for alias in node.names:
-            self._import_mapping[alias.asname or alias.name] = f'{node.module}.{alias.asname or alias.name}'
-
-    def visit_FunctionDef(self, node: ast.FunctionDef) -> None:  # pylint: disable=invalid-name
-        """Visit FunctionDef node."""
-        name = node.name
-
-        if name.startswith('__') or (name not in __all__ and not self._within_class_definition):
-            return
-
-        if self._within_class_definition:
-            if node.args.posonlyargs and node.args.posonlyargs[0].arg == 'self':
-                node.args.posonlyargs.pop(0)  # pragma: no cover  # Until posonlyargs are used in the module.
-            elif node.args.args and node.args.args[0].arg == 'self':  # pragma: no branch
-                node.args.args.pop(0)
-
-        arguments_fragment = self._format_ast_arguments(node.args)
-        return_annotation = self._qualify_names(ast.unparse(node.returns) if node.returns is not None else '')
-        return_fragment = f' -> {return_annotation}' if return_annotation else ''
-
-        doc_fragment = f'`{name}({arguments_fragment}){return_fragment}`\\\n'
-
-        docstring = ast.get_docstring(node)
-        doc_fragment += _unwrap_markdown(docstring) if docstring else ''
-
-        doc_fragment = f'- {_indent_markdown(doc_fragment).lstrip()}\n'
-
-        if self._within_class_definition:
-            self._class_fragments.append(f'{_indent_markdown(doc_fragment)}\n')
-        else:
-            self._function_fragments.append(doc_fragment)
-
-    def visit_ClassDef(self, node: ast.ClassDef) -> None:  # pylint: disable=invalid-name
-        """Visit ClassDef node."""
-        name = node.name
-
-        if name not in __all__:
-            return
-
-        docstring = ast.get_docstring(node)
-        docstring = f'\\\n{_indent_markdown(_unwrap_markdown(docstring))}' if docstring else ''
-        doc_fragment = f'- `{name}`{docstring}\n'
-        self._class_fragments.append(doc_fragment)
-
-        self._within_class_definition = True
-        self.generic_visit(node)
-        self._within_class_definition = False
-
-
-def docs() -> str:
-    """Return this module documentation rendered in Markdown format."""
-    if __doc__ is None:  # pragma: no cover
-        raise RuntimeError
-
-    visitor = _DocstringVisitor()
-    visitor.visit(ast.parse(getsource(sys.modules[__name__])))
-
-    return _unwrap_markdown(__doc__).format(VERSION, REPOSITORY, visitor.get_full_docs())
-
-
-def ensure_utf8_output[**P, R](f: Callable[P, R]) -> Callable[P, R]:
-    """Ensure UTF-8 encoding on output streams for the wrapped function.
-
-    Reconfigure standard output streams so they use UTF-8 encoding even
-    if they are redirected to a file when running the program from the
-    command line, particularly on win32 platform, where the encoding in
-    that case is locale-dependent and may not be UTF-8.
-    """
-    @functools.wraps(f)
-    def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
-        if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
-            cast('TextIOWrapper', sys.stdout).reconfigure(encoding='utf-8')
-        if sys.stderr and hasattr(sys.stderr, 'reconfigure'):
-            cast('TextIOWrapper', sys.stderr).reconfigure(encoding='utf-8')
-        return f(*args, **kwargs)
-    return wrapper
+    chain.reverse()
+    return chain
 
 
 # pylint: disable-next=too-many-locals
@@ -645,86 +574,6 @@ def _munge_exception_traceback(exc: BaseException) -> list[tuple[str, str, str, 
     return munged_traceback
 
 
-def _get_exception_chain(exc: BaseException) -> list[tuple[BaseException, str]]:
-    """Get an exception chain from *exc*.
-
-    Return a list with one item per exception in *exc* chain. The chain
-    is reversed, so the first element in the returned chain is the last
-    exception in *exc* chain, the root cause for the chain. This is so
-    the returned chain is expressed in *chronological* order, with the
-    cause first, instead of the Python's default *structural* order with
-    the effect, the last unhandled exception, appears first.
-    """
-    chain: list[tuple[BaseException, str]] = []
-    seen: set[int] = set()
-    cause___marker = ' __cause__ '  # Both markers must have same length.
-    context_marker = '__context__'  # Both markers must have same length.
-
-    while id(exc) not in seen:  # pragma: no branch
-        seen.add(id(exc))  # Avoids technically 'impossible' cycles.
-
-        if exc.__cause__ is not None:
-            chain.append((exc, cause___marker))
-            exc = exc.__cause__
-        elif exc.__context__ is not None and not exc.__suppress_context__:
-            chain.append((exc, context_marker))
-            exc = exc.__context__
-        else:
-            chain.append((exc, ''))
-            break
-
-    chain.reverse()
-    return chain
-
-
-def excepthook(
-    exc_type: type[BaseException],
-    exc_value: BaseException,
-    exc_traceback: TracebackType | None,
-    *,
-    heading: str = 'Unhandled exception',
-) -> None:
-    """Log diagnostic information about unhandled exceptions.
-
-    Intended for use as the default exception hook via `sys.excepthook`,
-    either directly, via `functools.partial()`, or through an equivalent
-    mechanism.
-
-    Diagnostic information about the unhandled exception is logged using
-    *exc_type*, *exc_value*, and *exc_traceback* arguments.
-
-    The output is formatted as follows: the first line consists of the
-    *heading* and the exception type name in parentheses. Any remaining
-    diagnostic information is logged on subsequent lines as needed, and
-    with a default indentation. If no *heading* is provided, a default
-    string is used instead.
-
-    Additional information is taken from the tuple of arguments passed
-    to the exception constructor, with one entry per line including the
-    type and the value for each argument.
-
-    For `OSError` (and derived) exceptions these arguments are not very
-    informative, so the specific attributes of this exception family are
-    logged instead, one per line.
-
-    Finally, a traceback is included if available.
-
-    `KeyboardInterrupt` exceptions are not logged. Instead, the default
-    exception hook is called to preserve keyboard interrupt behavior.
-    """
-    if issubclass(exc_type, KeyboardInterrupt):
-        sys.__excepthook__(exc_type, exc_value, exc_traceback)
-        return
-
-    chain = _get_exception_chain(exc_value)
-    message = ''
-    for exc, chain_marker in chain:
-        message += _format_exception(exc, chain_marker) + '\n'
-
-    logger = get_logger(__name__)
-    logger.error(format_message(heading, message.rstrip()))
-
-
 def format_message(
     heading: str,
     message: str,
@@ -770,6 +619,242 @@ def format_oserror(context: str, exc: OSError) -> str:
     exc_label = 'OSError' if type(exc) is OSError else f'OS.{type(exc).__name__}'
     paths = f"'{munged['filename1']}'{f" -> '{munged['filename2']}'" if munged['filename2'] else ''}"
     return f'{exc_label} [{munged['errcodes']}] {context} {paths}.\n{munged['strerror']}.'
+
+
+def munge_oserror(exc: OSError) -> dict[str, str | None]:
+    """Process `OSError` exception *exc*.
+
+    Process the `OSError` (or any of its subclasses) exception *exc* and
+    return a dictionary with the attributes obtained from the instance.
+
+    The keys and descriptions for the retrieved attributes are:
+    - `errcodes: str`: the `errno` and `winerror` codes
+    - `strerror: str`: the error message string, normalized (see below)
+    - `filename1: str`: the first filename involved in the exception
+    - `filename2: str`: the second filename involved in the exception
+
+    Attributes are not guaranteed to exist, and in that case the stored
+    value will be `None`, to make the dictionary easier to process, for
+    examply for replacing missing values with a marker, etc.
+
+    **Note**: the `errno` and `winerror` codes are combined with a slash
+    character if both are present.
+
+    **Note**: the returned error message is normalized if present. The
+    first letter is uppercased and the final period (if any), removed.
+
+    **Note**: depending on operation which caused the exception raising,
+    there may be zero, one, or two paths involved.
+    """
+    exc_errno = None
+    exc_winerror = None
+    exc_errorcodes = None
+    exc_message = None
+
+    with contextlib.suppress(AttributeError):
+        exc_winerror = f'WinError{exc.winerror}'
+
+    with contextlib.suppress(KeyError):
+        exc_errno = errorcode[exc.errno or -1]
+
+    if exc_errno and exc_winerror:
+        exc_errorcodes = f'{exc_errno}/{exc_winerror}'
+    exc_errorcodes = exc_errorcodes or exc_errno or exc_winerror or None
+
+    if exc.strerror:
+        exc_message = f'{exc.strerror[0].upper()}{exc.strerror[1:].rstrip('.')}'
+
+    return {
+        'errcodes': exc_errorcodes,
+        'strerror': exc_message,
+        'filename1': fsdecode(exc.filename) if isinstance(exc.filename, bytes) else exc.filename,
+        'filename2': fsdecode(exc.filename2) if isinstance(exc.filename2, bytes) else exc.filename2,
+    }
+
+
+def docs() -> str:
+    """Return this module documentation rendered in Markdown format."""
+    if __doc__ is None:  # pragma: no cover
+        raise RuntimeError
+
+    visitor = _DocstringVisitor()
+    visitor.visit(ast.parse(getsource(sys.modules[__name__])))
+
+    return _unwrap_markdown(__doc__).format(VERSION, REPOSITORY, visitor.get_full_docs())
+
+
+class _DocstringVisitor(ast.NodeVisitor):
+    """AST visitor for getting docstrings."""
+
+    def __init__(self) -> None:
+        """Initialize."""
+        self._import_mapping: dict[str, str] = {}
+        self._within_class_definition = False
+        self._function_fragments: list[str] = []
+        self._class_fragments: list[str] = []
+
+    def visit_ImportFrom(self, node: ast.ImportFrom) -> None:  # pylint: disable=invalid-name
+        """Visit Import node."""
+        for alias in node.names:
+            self._import_mapping[alias.asname or alias.name] = f'{node.module}.{alias.asname or alias.name}'
+
+    def visit_ClassDef(self, node: ast.ClassDef) -> None:  # pylint: disable=invalid-name
+        """Visit ClassDef node."""
+        name = node.name
+
+        if name not in __all__:
+            return
+
+        docstring = ast.get_docstring(node)
+        docstring = f'\\\n{_indent_markdown(_unwrap_markdown(docstring))}' if docstring else ''
+        doc_fragment = f'- `{name}`{docstring}\n'
+        self._class_fragments.append(doc_fragment)
+
+        self._within_class_definition = True
+        self.generic_visit(node)
+        self._within_class_definition = False
+
+    def visit_FunctionDef(self, node: ast.FunctionDef) -> None:  # pylint: disable=invalid-name
+        """Visit FunctionDef node."""
+        name = node.name
+
+        if name.startswith('__') or (name not in __all__ and not self._within_class_definition):
+            return
+
+        if self._within_class_definition:
+            if node.args.posonlyargs and node.args.posonlyargs[0].arg == 'self':
+                node.args.posonlyargs.pop(0)  # pragma: no cover  # Until posonlyargs are used in the module.
+            elif node.args.args and node.args.args[0].arg == 'self':  # pragma: no branch
+                node.args.args.pop(0)
+
+        arguments_fragment = self._format_ast_arguments(node.args)
+        return_annotation = self._qualify_names(ast.unparse(node.returns) if node.returns is not None else '')
+        return_fragment = f' -> {return_annotation}' if return_annotation else ''
+
+        doc_fragment = f'`{name}({arguments_fragment}){return_fragment}`\\\n'
+
+        docstring = ast.get_docstring(node)
+        doc_fragment += _unwrap_markdown(docstring) if docstring else ''
+
+        doc_fragment = f'- {_indent_markdown(doc_fragment).lstrip()}\n'
+
+        if self._within_class_definition:
+            self._class_fragments.append(f'{_indent_markdown(doc_fragment)}\n')
+        else:
+            self._function_fragments.append(doc_fragment)
+
+    def get_full_docs(self) -> str:
+        """Get the full docs so far retrieved."""
+        return ''.join(self._class_fragments + sorted(self._function_fragments))
+
+    def _format_ast_arguments(self, node: ast.arguments) -> str:
+        """Format an ast.arguments *node* to Markdown."""
+        markdown: list[str] = []
+
+        def _format_ast_arg(arg_node: ast.arg | None, default_expr: ast.expr | None = None) -> str:
+            if arg_node is None:
+                return ''
+            annotation = f': {ast.unparse(arg_node.annotation)}' if arg_node.annotation is not None else ''
+            default_value = f' = {ast.unparse(default_expr)}' if default_expr is not None else ''
+            return f'{arg_node.arg}{self._qualify_names(annotation + default_value)}'
+
+        normal_args = node.posonlyargs + node.args
+        normal_defaults = [None] * (len(normal_args) - len(node.defaults)) + node.defaults
+        for index, item in enumerate(zip(normal_args, normal_defaults, strict=True), 1):
+            markdown.append(_format_ast_arg(*item))
+            if index == len(node.posonlyargs):
+                markdown.append('/')  # pragma: no cover  # Until posonlyargs are used in the module.
+
+        if node.vararg or node.kwonlyargs:
+            markdown.append(f'*{_format_ast_arg(node.vararg)}')
+
+        for arg_node, default_expr in zip(node.kwonlyargs, node.kw_defaults, strict=True):
+            markdown.append(_format_ast_arg(arg_node, default_expr))
+
+        if node.kwarg:
+            markdown.append(f'**{_format_ast_arg(node.kwarg)}')
+
+        markdown = [f'`{_indent_markdown(arg)}' for arg in markdown]
+        return f'`\\\n{",`\\\n".join(markdown)}`\\\n`' if markdown else ''
+
+    def _qualify_names(self, string: str) -> str:
+        """Replace all bare names with fully qualified names."""
+        pattern = rf'\b({'|'.join(re.escape(alias) for alias in self._import_mapping)})\b'
+        return re.sub(pattern, lambda match: self._import_mapping[match.group(1)], string)
+
+
+def _unwrap_markdown(markdown: str) -> str:
+    """Unwrap *markdown* formatted text.
+
+    Remove line breaks from *markdown*, preserving Markdown formatting
+    where possible, including lists, hard line breaks, paragraphs, etc.
+    """
+    unwrapped: list[str] = []
+    paragraph = ''
+    lines = iter(markdown.splitlines())
+    for line in lines:
+        rstripped_line = line.rstrip()
+
+        if not rstripped_line:
+            paragraph = f'{paragraph}{'\n' if paragraph else ''}'
+            unwrapped.append(paragraph)
+            paragraph = ''
+        elif rstripped_line.endswith('<br>'):
+            paragraph = f'{f'{paragraph}\n' if paragraph else ''}{rstripped_line.replace('<br>', '\\')}'
+            unwrapped.append(paragraph)
+            paragraph = ''
+        elif rstripped_line.lstrip().startswith('- '):
+            unwrapped.append(paragraph)
+            paragraph = rstripped_line
+        elif rstripped_line.lstrip().startswith('```'):
+            unwrapped.append(paragraph)
+            unwrapped.append(rstripped_line)
+            for quotedline in lines:  # pragma: no branch
+                rstripped_quoted_line = quotedline.rstrip()
+                unwrapped.append(rstripped_quoted_line)
+                if rstripped_quoted_line.lstrip() == '```':
+                    break
+            paragraph = ''
+        elif rstripped_line.startswith(('# ', '## ', '> ')):
+            paragraph = f'{paragraph}{'\n' if paragraph else ''}{rstripped_line}'
+            unwrapped.append(paragraph)
+            paragraph = ''
+        elif paragraph:
+            paragraph += f'{' ' if paragraph else ''}{rstripped_line.lstrip()}'
+        else:
+            paragraph = rstripped_line
+    unwrapped.append(paragraph)
+
+    return '\n'.join(unwrapped).rstrip()
+
+
+def _indent_markdown(markdown: str) -> str:
+    """Indent all lines in *text_block* by 4 spaces.
+
+    The indentation is four spaces as per Markdown specification.
+
+    Lines which only contain whitespace after indenting are stripped.
+    """
+    indentation = ' ' * 4  # Markdown spec requirement.
+    return '\n'.join(f'{indentation}{line}'.rstrip() for line in markdown.splitlines())
+
+
+def ensure_utf8_output[**P, R](f: Callable[P, R]) -> Callable[P, R]:
+    """Ensure UTF-8 encoding on output streams for the wrapped function.
+
+    Reconfigure standard output streams so they use UTF-8 encoding even
+    if they are redirected to a file when running the program from the
+    command line, particularly on win32 platform, where the encoding in
+    that case is locale-dependent and may not be UTF-8.
+    """
+    @functools.wraps(f)
+    def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+        if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
+            cast('TextIOWrapper', sys.stdout).reconfigure(encoding='utf-8')
+        if sys.stderr and hasattr(sys.stderr, 'reconfigure'):
+            cast('TextIOWrapper', sys.stderr).reconfigure(encoding='utf-8')
+        return f(*args, **kwargs)
+    return wrapper
 
 
 def get_credentials(credentials_path: Path = Path.home() / '.credentials') -> dict[str, Any] | None:  # ruff: ignore[B008]
@@ -826,38 +911,78 @@ def get_desktop_path() -> Path | None:
     return None
 
 
-def get_logger(name: str) -> LegionLogger:
-    """Get a `legion.LegionLogger` instance with the specified *name*.
+def get_project_metadata(eval_prefix: str = '!!') -> dict[str, Any] | None:
+    """Get all available project metadata as a dictionary.
 
-    Unlike `logging.getLogger()`, the argument is **not** optional, so
-    the root logger is **never** returned by default.
+    The *eval_prefix* meaning is explained below.
 
-    This function temporarily registers `legion.Logger` as the default
-    logger class, so the returned logger type is always guaranteed to be
-    `legion.Logger`, no matter what other logger classes are registered.
+    The metadata is obtained from the `pyproject.toml` file contents, so
+    the returned dictionary mimics the keys and values structure within
+    the file, as parsed by `tomllib`.
 
-    This is a convenience function to avoid having to register the class
-    by hand, instantiate the logger, restore the previous class, etc.
+    The returned dictionary is multilevel. This means that shallow copy,
+    shallow merge and the union operator will not work as expected. This
+    dictionary needs to be deep-copied and deep-merged instead.
 
-    If a logger named *name* already exists in the logging registry, but
-    under a different class, the function raises. This can happen if for
-    some reason `logging.getLogger()` (or a different logger class) is
-    used to create a logger with the same name before this function was
-    called. The exception argument is the actual fully qualified type of
-    the existing logger.
+    Additional metadata in available in the following toplevel keys:
+    - `project_root` (`str`): fully resolved repository root directory.
+    - `version` (`dict[str, str]`): project's version metadata.
+    - `local` (`dict[str, Any]`): project's local metadata.
+
+    The `version` dictionary contains the following keys:
+    - `release`: the version number for public releases, an empty string
+    otherwise (for development or non-public releases, for example).
+    - `tag`: the most recent version tag, without a leading `v`.
+    - `distance`: the number of commits since the `tag`.
+    - `branch`: current branch name, but lowercased and sanitized, so it
+    only contains characters in the `[a-z0-9]` set, replacing any other
+    characters by `xxx`. It is an empty string if the repository is in
+    the detached `HEAD` state.
+    - `detached`: the `detached` string if the repository is in detached
+    `HEAD` state, otherwise it is an empty string.
+    - `rev`: abbreviated commit hash, without a leading `g`.
+    - `dirty`: The `.dirty` string when the working tree has uncommitted
+    changes, otherwise an empty string.
+
+    The `local` dictionary is actually a reference to the metadata table
+    `tool.<project name>`, if present, otherwise is an empty dictionary.
+    Format placeholders in string values are resolved against the full
+    metadata dictionary, so values like `'{project[name]}'` are expanded
+    automatically. Values starting with *eval_prefix* are evaluated as
+    Python expressions. E.g. if the default *eval_prefix* is used, then
+    `'!!{timestamp()}'` will be replaced by the function return value.
+
+    `None` is returned in any of these situations:
+    - the project root cannot be determined.
+    - the `pyproject.toml` file cannot be loaded (it is not found, it is
+    not readable, it has syntax errors, etc.).
+    - the project version cannot be resolved.
+
+    **Note**: This function requires access to the project's source tree
+    and VCS metadata. It will return `None`, instead of valid metadata,
+    in environments where neither the source tree nor the VCS repository
+    are available, like installed modules, frozen executables, etc. For
+    such environments a viable alternative is to serialize the necessary
+    metadata to a file at build or commit time, using for example a VCS
+    hook or similar, and read it back at runtime instead.
     """
-    previous = logging.getLoggerClass()
-    logging.setLoggerClass(LegionLogger)
-    logger = None
-    try:
-        logger = logging.getLogger(name)
-    finally:
-        logging.setLoggerClass(previous)
+    if (project_root := _git_repository_root()) is None:
+        return None
 
-    if not isinstance(logger, LegionLogger):
-        wrong_type = f'{type(logger).__module__}.{type(logger).__name__}'
-        raise TypeError(wrong_type)
-    return logger
+    if (project_metadata := _load_pyproject(project_root)) is None:
+        return None
+
+    if (version_metadata := _get_version_metadata(project_root / 'CHANGELOG.md')) is None:
+        return None
+
+    project_metadata['version'] = version_metadata
+    project_metadata['project_root'] = project_root
+    try:
+        project_metadata['local'] = project_metadata['tool'][project_metadata['project']['name']]
+    except KeyError:
+        project_metadata['local'] = {}
+
+    return _resolve_metadata(project_metadata, eval_prefix)
 
 
 def _git_repository_root() -> Path | None:
@@ -980,131 +1105,6 @@ def _resolve_metadata(metadata: dict[str, Any], eval_prefix: str) -> dict[str, A
     resolved = deepcopy(metadata)
     _resolve(resolved['local'])
     return resolved
-
-
-def get_project_metadata(eval_prefix: str = '!!') -> dict[str, Any] | None:
-    """Get all available project metadata as a dictionary.
-
-    The *eval_prefix* meaning is explained below.
-
-    The metadata is obtained from the `pyproject.toml` file contents, so
-    the returned dictionary mimics the keys and values structure within
-    the file, as parsed by `tomllib`.
-
-    The returned dictionary is multilevel. This means that shallow copy,
-    shallow merge and the union operator will not work as expected. This
-    dictionary needs to be deep-copied and deep-merged instead.
-
-    Additional metadata in available in the following toplevel keys:
-    - `project_root` (`str`): fully resolved repository root directory.
-    - `version` (`dict[str, str]`): project's version metadata.
-    - `local` (`dict[str, Any]`): project's local metadata.
-
-    The `version` dictionary contains the following keys:
-    - `release`: the version number for public releases, an empty string
-    otherwise (for development or non-public releases, for example).
-    - `tag`: the most recent version tag, without a leading `v`.
-    - `distance`: the number of commits since the `tag`.
-    - `branch`: current branch name, but lowercased and sanitized, so it
-    only contains characters in the `[a-z0-9]` set, replacing any other
-    characters by `xxx`. It is an empty string if the repository is in
-    the detached `HEAD` state.
-    - `detached`: the `detached` string if the repository is in detached
-    `HEAD` state, otherwise it is an empty string.
-    - `rev`: abbreviated commit hash, without a leading `g`.
-    - `dirty`: The `.dirty` string when the working tree has uncommitted
-    changes, otherwise an empty string.
-
-    The `local` dictionary is actually a reference to the metadata table
-    `tool.<project name>`, if present, otherwise is an empty dictionary.
-    Format placeholders in string values are resolved against the full
-    metadata dictionary, so values like `'{project[name]}'` are expanded
-    automatically. Values starting with *eval_prefix* are evaluated as
-    Python expressions. E.g. if the default *eval_prefix* is used, then
-    `'!!{timestamp()}'` will be replaced by the function return value.
-
-    `None` is returned in any of these situations:
-    - the project root cannot be determined.
-    - the `pyproject.toml` file cannot be loaded (it is not found, it is
-    not readable, it has syntax errors, etc.).
-    - the project version cannot be resolved.
-
-    **Note**: This function requires access to the project's source tree
-    and VCS metadata. It will return `None`, instead of valid metadata,
-    in environments where neither the source tree nor the VCS repository
-    are available, like installed modules, frozen executables, etc. For
-    such environments a viable alternative is to serialize the necessary
-    metadata to a file at build or commit time, using for example a VCS
-    hook or similar, and read it back at runtime instead.
-    """
-    if (project_root := _git_repository_root()) is None:
-        return None
-
-    if (project_metadata := _load_pyproject(project_root)) is None:
-        return None
-
-    if (version_metadata := _get_version_metadata(project_root / 'CHANGELOG.md')) is None:
-        return None
-
-    project_metadata['version'] = version_metadata
-    project_metadata['project_root'] = project_root
-    try:
-        project_metadata['local'] = project_metadata['tool'][project_metadata['project']['name']]
-    except KeyError:
-        project_metadata['local'] = {}
-
-    return _resolve_metadata(project_metadata, eval_prefix)
-
-
-def munge_oserror(exc: OSError) -> dict[str, str | None]:
-    """Process `OSError` exception *exc*.
-
-    Process the `OSError` (or any of its subclasses) exception *exc* and
-    return a dictionary with the attributes obtained from the instance.
-
-    The keys and descriptions for the retrieved attributes are:
-    - `errcodes: str`: the `errno` and `winerror` codes
-    - `strerror: str`: the error message string, normalized (see below)
-    - `filename1: str`: the first filename involved in the exception
-    - `filename2: str`: the second filename involved in the exception
-
-    Attributes are not guaranteed to exist, and in that case the stored
-    value will be `None`, to make the dictionary easier to process, for
-    examply for replacing missing values with a marker, etc.
-
-    **Note**: the `errno` and `winerror` codes are combined with a slash
-    character if both are present.
-
-    **Note**: the returned error message is normalized if present. The
-    first letter is uppercased and the final period (if any), removed.
-
-    **Note**: depending on operation which caused the exception raising,
-    there may be zero, one, or two paths involved.
-    """
-    exc_errno = None
-    exc_winerror = None
-    exc_errorcodes = None
-    exc_message = None
-
-    with contextlib.suppress(AttributeError):
-        exc_winerror = f'WinError{exc.winerror}'
-
-    with contextlib.suppress(KeyError):
-        exc_errno = errorcode[exc.errno or -1]
-
-    if exc_errno and exc_winerror:
-        exc_errorcodes = f'{exc_errno}/{exc_winerror}'
-    exc_errorcodes = exc_errorcodes or exc_errno or exc_winerror or None
-
-    if exc.strerror:
-        exc_message = f'{exc.strerror[0].upper()}{exc.strerror[1:].rstrip('.')}'
-
-    return {
-        'errcodes': exc_errorcodes,
-        'strerror': exc_message,
-        'filename1': fsdecode(exc.filename) if isinstance(exc.filename, bytes) else exc.filename,
-        'filename2': fsdecode(exc.filename2) if isinstance(exc.filename2, bytes) else exc.filename2,
-    }
 
 
 def run(command: Sequence[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:  # ruff: ignore[ANN401]
