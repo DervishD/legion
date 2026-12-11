@@ -151,7 +151,7 @@ Since this is many, it's *legion*. This package (currently, a single module) con
 
     Each credential is a `key-value` string pair, where the `key` is an identifier for the credential, and the `value` is the corresponding credential.
 
-    If *credentials_path* cannot be read, or has syntax problems, `None` is returned. If it is empty, an empty dictionary is returned.
+    If *credentials_path* cannot be read, has syntax errors or encoding problems, `None` is returned. If it is empty, an empty dictionary is returned.
 - `get_desktop_path() -> pathlib.Path | None`\
     Get platform specific path for the desktop directory.
 

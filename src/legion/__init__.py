@@ -935,13 +935,14 @@ def get_credentials(credentials_path: Path = Path.home() / '.credentials') -> di
     identifier for the credential, and the `value` is the corresponding
     credential.
 
-    If *credentials_path* cannot be read, or has syntax problems, `None`
-    is returned. If it is empty, an empty dictionary is returned.
+    If *credentials_path* cannot be read, has syntax errors or encoding
+    problems, `None` is returned. If it is empty, an empty dictionary is
+    returned.
     """
     try:
         with credentials_path.open('rb') as credentials_file:
             return tomllib.load(credentials_file)
-    except (OSError, tomllib.TOMLDecodeError):
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
         return None
 
 
