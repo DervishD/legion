@@ -653,7 +653,7 @@ def munge_oserror(exc: OSError) -> dict[str, str | None]:
     exc_message = None
 
     with contextlib.suppress(AttributeError):
-        exc_winerror = f'WinError{exc.winerror}'
+        exc_winerror = f'WinError{exc.winerror}' if exc.winerror else ''
 
     with contextlib.suppress(KeyError):
         exc_errno = errorcode[exc.errno or -1]
