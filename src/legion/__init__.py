@@ -1034,7 +1034,10 @@ def get_project_metadata(eval_prefix: str = '!!') -> dict[str, Any] | None:
     if (project_root := _git_repository_root()) is None:
         return None
 
-    if (project_metadata := _load_pyproject(project_root)) is None:
+    try:
+        if (project_metadata := _load_pyproject(project_root)) is None:
+            return None
+    except (UnicodeDecodeError, tomllib.TOMLDecodeError):
         return None
 
     if (version_metadata := _get_version_metadata(project_root / 'CHANGELOG.md')) is None:
