@@ -1123,7 +1123,7 @@ def _get_version_metadata(changelog_path: Path | None = None) -> dict[str, str] 
 
     detached = ''
     branch = ''
-    if not (result := run(['git', 'rev-parse', '--abbrev-ref', 'HEAD'])).returncode:
+    if not (result := run(['git', 'symbolic-ref', '--quiet', '--short', 'HEAD'])).returncode:
         branch = re.sub(r'[^a-z0-9]', 'xxx', result.stdout.strip().lower())
     else:
         detached = detached_head_marker
