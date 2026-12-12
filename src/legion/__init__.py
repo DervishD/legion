@@ -139,6 +139,8 @@ class LegionLogger(logging.Logger):
 
         For any other value, `ValueError` is raised.
         """
+        if type(level) is not int:  # pylint: disable=unidiomatic-typecheck
+            raise ValueError(level)
         self._set_indent_level(level)
 
     def indent(self) -> None:
