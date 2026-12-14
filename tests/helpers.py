@@ -5,6 +5,18 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from typing import Any
 
+__all__: list[str] = [
+    'SAMPLE_FLOAT',
+    'SAMPLE_INTEGER',
+    'SAMPLE_STRING',
+    'CallableSpy',
+]
+
+
+SAMPLE_INTEGER = 42
+SAMPLE_FLOAT = 137.036
+SAMPLE_STRING = 'A sample test string'
+
 
 # pylint: disable-next=unused-variable,too-few-public-methods
 class CallableSpy[**P, R]:

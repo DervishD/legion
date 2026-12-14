@@ -12,13 +12,13 @@ import pytest
 
 from legion import _LateBindingStreamHandler, get_logger, LegionLogger  # pyright: ignore[reportPrivateUsage]
 
+from .helpers import SAMPLE_FLOAT, SAMPLE_INTEGER, SAMPLE_STRING
+
 if TYPE_CHECKING:
     from collections.abc import Generator
     from typing import Any
 
 
-SAMPLE_STRING = 'A sample test string'
-SAMPLE_NUMBER = 42
 # pylint: disable-next=protected-access
 INDENT_CHAR = LegionLogger._INDENT_CHAR  # pyright: ignore[reportPrivateUsage] # ruff: ignore[SLF001]
 
@@ -450,13 +450,13 @@ def test_logging_indentation(logger: LegionLogger) -> None:
 
     logger.indent()
     assert logger.indentation == INDENT_CHAR
-    for _ in range(SAMPLE_NUMBER):
+    for _ in range(SAMPLE_INTEGER):
         logger.indent()
-    assert logger.indentation == INDENT_CHAR + INDENT_CHAR * SAMPLE_NUMBER
+    assert logger.indentation == INDENT_CHAR + INDENT_CHAR * SAMPLE_INTEGER
 
     logger.dedent()
-    assert logger.indentation == INDENT_CHAR * SAMPLE_NUMBER
-    for _ in range(SAMPLE_NUMBER):
+    assert logger.indentation == INDENT_CHAR * SAMPLE_INTEGER
+    for _ in range(SAMPLE_INTEGER):
         logger.dedent()
     assert logger.indentation == ''  # pylint: disable=use-implicit-booleaness-not-comparison-to-string
 
@@ -464,8 +464,8 @@ def test_logging_indentation(logger: LegionLogger) -> None:
     logger.indent()
     assert logger.indentation == INDENT_CHAR
 
-    logger.set_indent(SAMPLE_NUMBER)
-    assert logger.indentation == INDENT_CHAR * SAMPLE_NUMBER
+    logger.set_indent(SAMPLE_INTEGER)
+    assert logger.indentation == INDENT_CHAR * SAMPLE_INTEGER
 
     logger.set_indent(0)
     assert logger.indentation == ''  # pylint: disable=use-implicit-booleaness-not-comparison-to-string
@@ -473,8 +473,8 @@ def test_logging_indentation(logger: LegionLogger) -> None:
 
 @pytest.mark.parametrize('invalid_level',
     [
-        -SAMPLE_NUMBER,
-        SAMPLE_NUMBER / 10,
+        -SAMPLE_INTEGER,
+        SAMPLE_FLOAT,
         '+',
         '-',
         None,
@@ -488,13 +488,13 @@ def test_logging_invalid_indentation(logger: LegionLogger, invalid_level: Any) -
 
     It should not change indentation in that case.
     """
-    logger.set_indent(SAMPLE_NUMBER)
+    logger.set_indent(SAMPLE_INTEGER)
 
     with pytest.raises(ValueError, match=re.escape(str(invalid_level))) as excinfo:
         logger.set_indent(invalid_level)
 
     assert excinfo.value.args == (invalid_level,)
-    assert logger.indentation == INDENT_CHAR * SAMPLE_NUMBER
+    assert logger.indentation == INDENT_CHAR * SAMPLE_INTEGER
 
 
 # pylint: disable-next=unused-variable
@@ -505,8 +505,8 @@ def test_logging_indentation_in_output(
     logging_paths: LoggingPaths,
 ) -> None:
     """Test that the indentation is applied to every output."""
-    indentation = INDENT_CHAR * SAMPLE_NUMBER
-    for _ in range(SAMPLE_NUMBER):
+    indentation = INDENT_CHAR * SAMPLE_INTEGER
+    for _ in range(SAMPLE_INTEGER):
         logger.indent()
     logger.info(SAMPLE_STRING)
 
@@ -655,7 +655,7 @@ MATRIX_ROWS = [
         # Level names.
         ('', 'L', 'LL', 'L' * LegionLogger.LEVELNAME_MAX_LEN, 'L_' + 'L' * LegionLogger.LEVELNAME_MAX_LEN),
         # Indentations.
-        ('', ' ', ' ' * SAMPLE_NUMBER),
+        ('', ' ', ' ' * SAMPLE_INTEGER),
         # Function names.
         ('', f'function_{SAMPLE_STRING.replace(' ', '_')}'),
         # Messages.
