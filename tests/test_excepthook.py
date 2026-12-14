@@ -1,6 +1,4 @@
-"""Test units for `excepthook()` function and helpers."""
-import errno
-from os import strerror
+"""Test suite for `excepthook()` and helpers."""
 import sys
 import traceback
 from traceback import FrameSummary, StackSummary
@@ -17,7 +15,7 @@ from legion import (
     excepthook,
 )
 
-from .helpers import CallableSpy
+from .helpers import CallableSpy, SAMPLE_FLOAT, SAMPLE_INTEGER, SAMPLE_STRING
 
 if TYPE_CHECKING:
     from types import TracebackType
@@ -26,136 +24,178 @@ if TYPE_CHECKING:
 @pytest.mark.parametrize(('code', 'expected'), [
     pytest.param(
         'raise ValueError',
-        [('ValueError', '')],
-        id='test_excepthook_get_exception_chain_plain_raise',
+        [
+            ('ValueError', ''),
+        ],
+        id='plain_raise',
     ),
     pytest.param(
-        'try: raise ValueError\nexcept ValueError as e: raise RuntimeError from e',
+        'try:\n'
+        '    raise ValueError\n'
+        'except ValueError as e:\n'
+        '   raise RuntimeError from e',
         [
             ('ValueError', ''),
             ('RuntimeError', ' __cause__ '),
         ],
-        id='test_excepthook_get_exception_chain_with_cause',
+        id='with_cause',
     ),
     pytest.param(
-        'try: raise ValueError\nexcept ValueError: raise RuntimeError',
+        'try:\n'
+        '   raise ValueError\n'
+        'except ValueError:\n'
+        '   raise RuntimeError',
         [
             ('ValueError', ''),
             ('RuntimeError', '__context__'),
         ],
-        id='test_excepthook_get_exception_chain_with_context',
+        id='with_context',
     ),
     pytest.param(
-        'try: raise ValueError\nexcept ValueError: raise RuntimeError from None',
+        'try:\n'
+        '   raise ValueError\n'
+        'except ValueError:\n'
+        '   raise RuntimeError from None',
         [
             ('RuntimeError', ''),
         ],
-        id='test_excepthook_get_exception_chain_suppressed',
+        id='suppressed_exception',
+    ),
+    pytest.param(
+        'first, second = ValueError(), RuntimeError()\n'
+        'first.__cause__, second.__cause__ = second, first\n'
+        'raise first',
+        [
+            ('RuntimeError', ''),
+            ('ValueError', ' __cause__ '),
+        ],
+        id='cause_cycle',
+    ),
+    pytest.param(
+        'looped = ValueError()\n'
+        'looped.__context__ = looped\n'
+        'raise looped',
+        [
+            ('ValueError', ''),
+        ],
+        id='self_context_cycle',
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_excepthook__get_exception_chain(code: str, expected: list[tuple[str, str]]) -> None:
+def test__get_exception_chain(code: str, expected: list[tuple[str, str]]) -> None:
     """Test `_get_exception_chain()`."""
-    try:
+    with pytest.raises((ValueError, RuntimeError)) as raised:
         exec(code)  # ruff: ignore[S102]  # pylint: disable=exec-used
-    except Exception as exc:  # ruff: ignore[BLE001]  # pylint: disable=broad-exception-caught
-        chain = _get_exception_chain(exc)
-        chain = [(type(exc).__name__, marker) for (exc, marker) in chain]
-        assert chain == expected
+
+    chain = _get_exception_chain(raised.value)
+
+    assert [(type(exception).__name__, marker) for (exception, marker) in chain] == expected
 
 
+@pytest.mark.parametrize('exception_type', [
+    pytest.param(
+        KeyboardInterrupt,
+        id='baseline',
+    ),
+    pytest.param(
+        type('CustomInterrupt', (KeyboardInterrupt,), {}),
+        id='subclass',
+    ),
+])
 # pylint: disable-next=unused-variable
-def test_excepthook_keyboard_interrupt_handling() -> None:
+def test_keyboard_interrupt_handling(
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    exception_type: type[KeyboardInterrupt],
+) -> None:
     """Test `KeyboardInterrupt` handling."""
-    sys.__excepthook__ = CallableSpy(sys.__excepthook__)
-    sys.excepthook = excepthook
+    original_excepthook_spy = CallableSpy(lambda *_: None)
+    monkeypatch.setattr(sys, '__excepthook__', original_excepthook_spy)
+    exception = exception_type()
 
-    exc = KeyboardInterrupt()
-    args = (KeyboardInterrupt, exc, exc.__traceback__)
-    excepthook(KeyboardInterrupt, exc, exc.__traceback__)
+    excepthook(exception_type, exception, None)
 
-    assert sys.__excepthook__.called
-    assert sys.__excepthook__.calls[0][1] == args
+    assert original_excepthook_spy.call_count == 1
+    assert original_excepthook_spy.calls[0][1] == (exception_type, exception, None)
+    assert not caplog.records
 
 
 @pytest.mark.parametrize(('exception', 'expected'), [
     pytest.param(
-        OSError(errno.ENOENT, strerror(errno.ENOENT) + '...', 'filename1.txt', errno.ENOENT, 'filename2.txt'),
+        Exception(SAMPLE_STRING, SAMPLE_INTEGER, SAMPLE_FLOAT, True),  # ruff: ignore[FBT003]
         [
-            (' errcodes', f'{errno.errorcode[errno.ENOENT]}/WinError{errno.ENOENT}'),
-            (' strerror', strerror(errno.ENOENT)),
-            ('filename1', 'filename1.txt'),
-            ('filename2', 'filename2.txt'),
-        ],
-        id='test_excepthook__munge_exception_args_oserror_baseline',
-    ),
-    pytest.param(
-        OSError(errno.ENOENT, None, 'filename1.txt', errno.ENOENT),
-        [
-            (' errcodes', f'{errno.errorcode[errno.ENOENT]}/WinError{errno.ENOENT}'),
-            (' strerror', None),
-            ('filename1', 'filename1.txt'),
-            ('filename2', None),
-        ],
-        id='test_excepthook__munge_exception_args_oserror_partial',
-    ),
-    pytest.param(
-        OSError(),
-        [
-            (' errcodes', 'WinErrorNone'),
-            (' strerror', None),
-            ('filename1', None),
-            ('filename2', None),
-        ],
-        id='test_excepthook__munge_exception_args_oserror_void',
-    ),
-    pytest.param(
-        Exception('example message', 42, 3.14, True),  # ruff: ignore[FBT003]
-        [
-            ('  str', 'example message'),
-            ('  int', 42),
-            ('float', 3.14),
+            ('  str', SAMPLE_STRING),
+            ('  int', SAMPLE_INTEGER),
+            ('float', SAMPLE_FLOAT),
             (' bool', True),
         ],
-        id='test_excepthook__munge_exception_args_exception',
+        id='baseline_args',
     ),
     pytest.param(
         Exception(),
         [],
-        id='test_excepthook__munge_exception_args_void',
+        id='void_args',
     ),
     pytest.param(
         Exception(None),
         [('NoneType', None)],
-        id='test_excepthook__munge_exception_args_none',
+        id='none_args',
     ),
     pytest.param(
         Exception(''),
         [('str', '')],
-        id='test_excepthook__munge_exception_args_empty',
+        id='empty_args',
     ),
     pytest.param(
-        Exception(' ' * 42),
-        [('str', ' ' * 42)],
-        id='test_excepthook__munge_exception_args_whitespace',
+        Exception(' ' * SAMPLE_INTEGER),
+        [('str', ' ' * SAMPLE_INTEGER)],
+        id='whitespace_args',
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_excepthook__munge_exception_args(exception: Exception, expected: list[tuple[str, str]]) -> None:
+def test__munge_exception_args(exception: Exception, expected: list[tuple[str, object]]) -> None:
     """Test `_munge_exception_args()`."""
     assert _munge_exception_args(exception) == [(label, repr(value)) for (label, value) in expected]
 
 
+# pylint: disable-next=unused-variable
+def test__munge_exception_args_oserror(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Test `_munge_exception_args()` `OSError` handling."""
+    k1 = SAMPLE_STRING
+    v1 = SAMPLE_STRING[::-1]
+    k2 = SAMPLE_STRING + SAMPLE_STRING
+    v2 = None
+
+    def mock_munge_oserror(_: OSError) -> dict[str, str | None]:
+        return {k1: v1, k2: v2}
+
+    munge_oserror_spy = CallableSpy(mock_munge_oserror)
+    monkeypatch.setattr('legion.munge_oserror', munge_oserror_spy)
+
+    exception = FileNotFoundError(SAMPLE_STRING)
+
+    result = _munge_exception_args(exception)
+
+    assert munge_oserror_spy.call_count == 1
+    assert munge_oserror_spy.calls[0][1] == (exception,)
+    assert result == [
+        (k1.rjust(len(k2)), repr(v1)),
+        (k2, repr(v2)),
+    ]
+
+
+# Do NOT use the SAMPLE_* constants here, as the values have been chosen
+# by hand to spot failures more easily, and some need stringification.
 @pytest.mark.parametrize(('frames', 'expected'), [
     pytest.param(
         [],  # This tests `None` tracebacks, too.
         [],
-        id='test_excepthook__munge_exception_traceback_no_frames',
+        id='no_frames',
     ),
     pytest.param(
         [FrameSummary('example_file.py', 42, 'example_func', line='example_line_of_code')],
         [('example_file.py', '42', 'example_func', 'example_line_of_code')],
-        id='test_excepthook__munge_exception_traceback_single_frame',
+        id='single_frame',
     ),
     pytest.param(
         [
@@ -168,29 +208,29 @@ def test_excepthook__munge_exception_args(exception: Exception, expected: list[t
             ('example_file_2.py',  '73', 'example_func_2', 'example_line_of_code_2'),
             ('example_file_3.py', '137', 'example_func_3', 'example_line_of_code_3'),
         ],
-        id='test_excepthook__munge_exception_traceback_multiple_frames',
+        id='multiple_frames',
     ),
     pytest.param(
         [FrameSummary('example_file.py', None, 'example_func', line='example_line_of_code')],
         [('example_file.py', '1', 'example_func', 'example_line_of_code')],
-        id='test_excepthook__munge_exception_traceback_none_lineno',
+        id='none_lineno',
     ),
     pytest.param(
         [FrameSummary('example_file.py', 0, 'example_func', line='example_line_of_code')],
         [('example_file.py', '1', 'example_func', 'example_line_of_code')],
-        id='test_excepthook__munge_exception_traceback_zero_lineno',
+        id='zero_lineno',
     ),
     pytest.param(
         [FrameSummary('example_file.py', 42, 'example_func')],
         [('example_file.py', '42', 'example_func', '')],
-        id='test_excepthook__munge_exception_traceback_no_source',
+        id='no_source',
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_excepthook__munge_exception_traceback(
+def test__munge_exception_traceback(
     monkeypatch: pytest.MonkeyPatch,
     frames: list[FrameSummary],
-    expected: str,
+    expected: list[tuple[str, str, str, str]],
 ) -> None:
     """Test `_munge_exception_traceback()`."""
     def mock_extract_tb (_: TracebackType) -> StackSummary:
@@ -201,89 +241,111 @@ def test_excepthook__munge_exception_traceback(
 
 @pytest.mark.parametrize(('lines', 'expected'), [
     pytest.param(
-        [],
-        '_code_',
-        id='test__format_trackeback_linecache_empty',
+        [
+            'This line is ignored',
+            SAMPLE_STRING,
+            SAMPLE_STRING[::-1],
+            SAMPLE_STRING.title(),
+            'This line is ignored',
+        ],
+        f'{SAMPLE_STRING}{SAMPLE_STRING[::-1]}{SAMPLE_STRING.title()}',
+        id='baseline',
     ),
     pytest.param(
-        [
-            'source_code_part1_',
-            '_part2_split_',
-            '_part3_end',
-        ],
-        'source_code_part1__part2_split__part3_end',
-        id='test__format_trackeback_linecache_baseline',
+        [],
+        '_code_',
+        id='empty_cache',
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_excepthook__munge_exception_traceback_linecache(
-    monkeypatch: pytest.MonkeyPatch,
-    lines: list[str],
-    expected: str,
-) -> None:
-    """Test `_munge_exception_traceback()` `linecache` handling and fallback."""
+def test__munge_exception_traceback_linecache(monkeypatch: pytest.MonkeyPatch, lines: list[str], expected: str) -> None:
+    """Test `_munge_exception_traceback()` `linecache` handling."""
     def mock_extract_tb (_: TracebackType) -> StackSummary:
-        return StackSummary.from_list([FrameSummary('example_file.py', 1, 'example_func', end_lineno=3, line='_code_')])
+        return StackSummary.from_list([FrameSummary('example_file.py', 2, 'example_func', end_lineno=4, line='_code_')])
     monkeypatch.setattr(traceback, 'extract_tb', mock_extract_tb)
+
     def mock_getlines(filename: str, *_: object) -> list[str]:
         assert filename == 'example_file.py'
         return lines
     monkeypatch.setattr('linecache.getlines', mock_getlines)
-    assert _munge_exception_traceback(Exception()) == [('example_file.py', '1', 'example_func', expected)]
+
+    assert _munge_exception_traceback(Exception()) == [('example_file.py', '2', 'example_func', expected)]
 
 
-@pytest.mark.parametrize(('marker', 'strexc'), [
-    pytest.param('', '', id='test_excepthook__format_exception_header_empty'),
-    pytest.param('example_marker', '', id='test_excepthook__format_exception_header_marker'),
-    pytest.param('', 'example_strexc', id='test_excepthook__format_exception_header_strexc'),
-    pytest.param('example_marker', 'example_strexc', id='test_excepthook__format_exception_header_both'),
+@pytest.mark.parametrize(('marker', 'excmsg', 'expected'), [
+    pytest.param(
+        '',
+        '',
+        '* Exception',
+        id='empty_header',
+    ),
+    pytest.param(
+        SAMPLE_STRING,
+        '',
+        f'* [{SAMPLE_STRING}] Exception',
+        id='header_is_marker',
+    ),
+    pytest.param(
+        '',
+        SAMPLE_STRING[::-1],
+        f'* Exception: {SAMPLE_STRING[::-1]}',
+        id='header_is_excmsg',
+    ),
+    pytest.param(
+        SAMPLE_STRING,
+        SAMPLE_STRING[::-1],
+        f'* [{SAMPLE_STRING}] Exception: {SAMPLE_STRING[::-1]}',
+        id='header_has_both',
+    ),
 ])
 # pylint: disable-next=unused-variable
-def test_excepthook__format_exception_header(marker: str, strexc: str) -> None:
+def test__format_exception_header(marker: str, excmsg: str, expected: str) -> None:
     """Test `_format_exception()` header handling."""
-    exc = Exception(strexc) if strexc else Exception()
-    header = _format_exception(exc, marker).splitlines()[0]
-    assert type(exc).__name__ in header
-    assert header.startswith(f'* [{marker}] ' if marker else '')
-    assert header.endswith(f': {strexc}' if strexc else '')
+    exception = Exception(excmsg) if excmsg else Exception()
+    header = _format_exception(exception, marker).splitlines()[0]
+    assert header == expected
 
 
-@pytest.mark.parametrize(('arguments', 'expected'), [
+@pytest.mark.parametrize(('args', 'expected'), [
+    pytest.param(
+        [
+            ('str', SAMPLE_STRING),
+            ('NoneType', None),
+            ('str', ''),
+            ('float', SAMPLE_FLOAT),
+        ],
+        (
+            f"  str: '{SAMPLE_STRING}'\n"
+            "  NoneType: None\n"
+            "  str: ''\n"
+            f"  float: {SAMPLE_FLOAT}\n"
+            '\n'
+        ),
+        id='baseline',
+    ),
     pytest.param(
         [],
         '',
-        id='test_excepthook__format_exception_arguments_empty',
+        id='empty_args',
     ),
     pytest.param(
-        [('str', 'string'), ('NoneType', 'None'), ('str', ''), ('float', 3.14)],
+        [
+            (f'XXX{SAMPLE_STRING}', f'{SAMPLE_STRING}1'),
+            (f'   {SAMPLE_STRING}', f'{SAMPLE_STRING}2'),
+        ],
         (
-            "  str: 'string'\n"
-            "  NoneType: 'None'\n"
-            "  str: ''\n"
-            "  float: 3.14\n"
+            f"  XXX{SAMPLE_STRING}: '{SAMPLE_STRING}1'\n"
+            f"     {SAMPLE_STRING}: '{SAMPLE_STRING}2'\n"
             '\n'
         ),
-        id='test_excepthook__format_exception_arguments_baseline',
-    ),
-    pytest.param(
-        [('very_long_label', 'value1'), ('   padded_label', 'value2')],
-        (
-            "  very_long_label: 'value1'\n"
-            "     padded_label: 'value2'\n"
-            '\n'
-        ),
-        id='test_excepthook__format_exception_arguments_honor_padding',
+        id='honor_padding',
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_excepthook__format_exception_args(
-    monkeypatch: pytest.MonkeyPatch,
-    arguments: list[tuple[str, str]],
-    expected: str,
-) -> None:
+def test__format_exception_args(monkeypatch: pytest.MonkeyPatch, args: list[tuple[str, object]], expected: str) -> None:
     """Test `_format_exception()` exception arguments handling."""
-    def mock_munge_exception_args(*_: object) -> list[tuple[str, str]]:
-        return [(label, repr(value)) for (label, value) in arguments]
+    def mock_munge_exception_args(*_: object) -> list[tuple[str, object]]:
+        return [(label, repr(value)) for (label, value) in args]
     monkeypatch.setattr('legion._munge_exception_args', mock_munge_exception_args)
 
     result = _format_exception(Exception(), '')
@@ -291,19 +353,29 @@ def test_excepthook__format_exception_args(
     assert result.split('\n')[1:] == expected.split('\n')
 
 
+# Do NOT use the SAMPLE_* constants here, as the values have been chosen
+# by hand to spot failures more easily, and some need stringification.
 @pytest.mark.parametrize(('frames', 'expected'), [
-    pytest.param(
-        [],
-        '',
-        id='test_excepthook__format_exception_traceback_empty',
-    ),
     pytest.param(
         [('example_file.py', '42', 'example_func', 'example_line_of_code')],
         (
             '  > example_file.py:\n'
             '    42, example_func: example_line_of_code\n'
         ),
-        id='test_excepthook__format_exception_traceback_baseline',
+        id='baseline',
+    ),
+    pytest.param(
+        [],
+        '',
+        id='empty_traceback',
+    ),
+    pytest.param(
+        [('example_file.py', '42', 'example_func', '')],
+        (
+            '  > example_file.py:\n'
+            '    42, example_func\n'
+        ),
+        id='no_source',
     ),
     pytest.param(
         [
@@ -331,16 +403,16 @@ def test_excepthook__format_exception_args(
             '    73, example_func_1: example_line_of_code_2\n'
             '    137, example_func_1: example_line_of_code_3\n'
         ),
-        id='test_excepthook__format_exception_traceback_many_files',
+        id='multiple_files',
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_excepthook__format_exception_traceback(
+def test__format_exception_traceback(
     monkeypatch: pytest.MonkeyPatch,
     frames: list[tuple[str, str, str, str]],
     expected:str,
 ) -> None:
-    """Test `_format_exception()` exception arguments handling."""
+    """Test `_format_exception()` exception traceback handling."""
     def mock_munge_exception_traceback(*_: object) -> list[tuple[str, str, str, str]]:
         return frames
     monkeypatch.setattr('legion._munge_exception_traceback', mock_munge_exception_traceback)
@@ -351,35 +423,44 @@ def test_excepthook__format_exception_traceback(
 
 
 # pylint: disable-next=unused-variable
-def test_excepthook(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Test `excepthook()` functionality."""
-    exception_chain = [(Exception(), ''), (Exception(), 'example_marker')]
-    formatted_exception = 'Formatted exception'
-    formatted_message = 'Formatted message.'
-    _get_exception_chain_spy = CallableSpy(lambda *_: exception_chain)
-    _format_exception_spy = CallableSpy(lambda *_: formatted_exception)
-    format_message_spy = CallableSpy(lambda *_: formatted_message)
-    error_spy = CallableSpy(lambda *_: None)
-    monkeypatch.setattr('legion._get_exception_chain', _get_exception_chain_spy)
-    monkeypatch.setattr('legion._format_exception', _format_exception_spy)
-    monkeypatch.setattr('legion.format_message', format_message_spy)
-    monkeypatch.setattr('legion.LegionLogger.error', error_spy)
+def test_excepthook(caplog: pytest.LogCaptureFixture) -> None:
+    """Test `excepthook()` end to end, without mocks."""
+    msg_v = f'{SAMPLE_STRING}_V'
+    msg_r = f'{SAMPLE_STRING}_R'
 
-    exc = Exception()
-    excepthook(Exception, exc, None)
-    for spy in (_get_exception_chain_spy, format_message_spy, error_spy):
-        assert spy.called
-        assert spy.call_count == 1
-    assert _format_exception_spy.called
-    assert _format_exception_spy.call_count == len(exception_chain)
-    assert _get_exception_chain_spy.calls[0] == (exception_chain, (exc,), {})
-    assert _format_exception_spy.calls[0] == (formatted_exception, exception_chain[0], {})
-    assert _format_exception_spy.calls[1] == (formatted_exception, exception_chain[1], {})
-    assert error_spy.calls[0] == (None, (formatted_message,), {})
+    def raise_chain() -> None:
+        try:
+            raise ValueError(msg_v, SAMPLE_FLOAT)  # ruff: ignore[TRY301]
+        except ValueError as exception:
+            raise RuntimeError(msg_r) from exception
 
-    default_format_message_args = ('Unhandled exception', ((formatted_exception + '\n') * 2).rstrip())
-    custom_format_message_args = ('Customized header', ((formatted_exception + '\n') * 2).rstrip())
-    assert format_message_spy.calls[0] == (formatted_message, default_format_message_args, {})
+    with pytest.raises(RuntimeError) as raised:
+        raise_chain()
 
-    excepthook(Exception, Exception(), None, heading=custom_format_message_args[0])
-    assert format_message_spy.calls[1] == (formatted_message, custom_format_message_args, {})
+    first_line = raise_chain.__code__.co_firstlineno
+    default_heading = 'Unhandled exception'  # Hardcoded on purpose!
+    custom_heading = 'Custom heading'  # Hardcoded on purpose!
+    expected = '\n'.join((
+        default_heading,
+        f' * ValueError: ({msg_v!r}, {SAMPLE_FLOAT})',
+        f'     str: {msg_v!r}',
+        f'   float: {SAMPLE_FLOAT}',
+        '',
+        f'   > {__file__}:',
+        f'     {first_line + 2}, {raise_chain.__name__}: raise ValueError(msg_v, SAMPLE_FLOAT)  # ruff: ignore[TRY301]',
+        '',
+        f' * [ __cause__ ] RuntimeError: {msg_r}',
+        f'   str: {msg_r!r}',
+        '',
+        f'   > {__file__}:',
+        f'     {raised.tb.tb_lineno}, {test_excepthook.__name__}: {raise_chain.__name__}()',
+        f'     {first_line + 4}, {raise_chain.__name__}: raise RuntimeError(msg_r) from exception',
+    ))
+
+    excepthook(raised.type, raised.value, raised.tb)
+    excepthook(raised.type, raised.value, raised.tb, heading=custom_heading)
+
+    default_record, custom_record = caplog.records
+    assert (default_record.name, default_record.levelname) == ('legion', 'ERROR')
+    assert default_record.getMessage() == expected
+    assert custom_record.getMessage() == expected.replace(default_heading, custom_heading, 1)
