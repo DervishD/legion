@@ -344,8 +344,18 @@ class _MultilineLogRecordFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
         """Format multiline records.
 
-        They are processed so they look like multiple records, and they
-        support the `indentation` format placeholder.
+        They are processed so they look like multiple, separate records:
+        every line of the formatted record, including tracebacks, gets a
+        preamble consisting of any contents the format places before the
+        message (timestamp, level, function name, indentation, etc.). If
+        there is no such contents, no preamble is added.
+
+        Leading whitespace is kept, but trailing whitespace is stripped
+        from every line, and a record with an empty message gives a line
+        with just its preamble, also stripped.
+
+        They support the `indentation` format placeholder. Records that
+        do not have it, such as foreign ones, get an empty one.
         """
         if not hasattr(record, 'indentation'):
             record.indentation = ''
