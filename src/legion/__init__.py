@@ -933,7 +933,8 @@ def ensure_utf8_output[**P, R](f: Callable[P, R]) -> Callable[P, R]:
     return wrapper
 
 
-def get_credentials(credentials_path: Path = Path.home() / '.credentials') -> dict[str, Any] | None:  # ruff: ignore[B008]
+# ruff: ignore[B008]
+def get_credentials(credentials_path: Path = Path.home() / '.credentials') -> dict[str, Any] | None:
     """Read credentials from *credentials_path*.
 
     If *credentials_path* is not provided a default path is used. To be
