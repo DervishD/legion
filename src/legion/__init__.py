@@ -489,6 +489,7 @@ def _get_exception_chain(exc: BaseException) -> list[tuple[BaseException, str]]:
             break
 
     chain.reverse()
+    chain[0] = (chain[0][0], '')  # In a cycle, the first entry still carries a marker.
     return chain
 
 
