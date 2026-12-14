@@ -48,7 +48,7 @@ if TYPE_CHECKING:
     from typing import Any, LiteralString
 
 
-__all__: list[str] = [  # pylint: disable=unused-variable
+__all__: list[str] = [
     'LegionLogger',
     'docs',
     'ensure_utf8_output',
