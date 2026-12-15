@@ -1301,12 +1301,12 @@ if sys.platform == 'win32':
         return True
 
 
-    def _get_invocation_name() -> str | None:
+    def _get_invocation_name() -> str:
         """Return the invocation name for the current execution.
 
-        Posible return values:
-        - For `python -m package_name`, `__spec__.name`
-        - For `python -m module_name`, `__spec__.parent`
+        Possible return values:
+        - For `python -m package_name`, `__spec__.parent`
+        - For `python -m module_name`, `__spec__.name`
         - For any other invocation, `pathlib.Path(sys.argv[0]).name`
 
         Helper for `_is_attached_console_transient()`.
