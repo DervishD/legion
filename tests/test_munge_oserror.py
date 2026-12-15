@@ -99,7 +99,11 @@ class MockOSError:
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_munge_oserror_errorcodes_handling(errno: int | None, winerror: int | None, expected: str | None) -> None:
+def test_munge_oserror_errorcodes_handling(
+    errno: int | None,
+    winerror: int | ABSENT | None,
+    expected: str | None,
+) -> None:
     """Test `munge_oserror()` handling of `errcodes`."""
     exc = cast('OSError', MockOSError(errno=errno, winerror=winerror))
     assert munge_oserror(exc)['errcodes'] == expected
@@ -195,7 +199,7 @@ def test_munge_oserror_strerror_handling(strerror: str | None, expected: str | N
         None,
         SAMPLE_FILENAME,
         None,
-        id='test_munge_oserror_filenames_only_first',
+        id='only_first_filename',
     ),
 ])
 # pylint: disable-next=unused-variable
@@ -219,7 +223,7 @@ def test_munge_oserror_return_contract() -> None:
     result = munge_oserror(exc)
     assert isinstance(result, dict)
     assert result.keys() == {'errcodes', 'strerror', 'filename1', 'filename2'}
-    assert all(v is None for v in result.values())
+    assert all(value is None for value in result.values())
 
 
 @pytest.mark.parametrize(('exception', 'expected'), [
