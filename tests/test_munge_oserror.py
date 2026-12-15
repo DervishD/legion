@@ -1,11 +1,16 @@
 """Test units for `munge_oserror()`."""
 import errno as errno_module
 import os
+import sys
 from typing import cast
 
 import pytest
 
 from legion import munge_oserror
+
+from .helpers import SAMPLE_FILENAME, SAMPLE_INTEGER, SAMPLE_STRING
+
+ABSENT = sentinel('ABSENT')
 
 
 class MockOSError:
@@ -20,51 +25,81 @@ class MockOSError:
         strerror: str | None = None,
         filename: str | bytes | None = None,
         filename2: str | bytes | None = None,
-        winerror: int | None = None,
+        winerror: int | ABSENT | None = ABSENT,
     ) -> None:
         """."""
         self.errno = errno
         self.strerror = strerror
         self.filename = filename
         self.filename2 = filename2
-        if isinstance(winerror, int):
+        if winerror is not ABSENT:
             self.winerror = winerror
 
 
 @pytest.mark.parametrize(('errno', 'winerror', 'expected'), [
     pytest.param(
         errno_module.EILSEQ,
-        42,
-        f'{errno_module.errorcode[errno_module.EILSEQ]}/WinError42',
-        id='test_munge_oserror_errorcodes_both',
+        SAMPLE_INTEGER,
+        f'{errno_module.errorcode[errno_module.EILSEQ]}/WinError{SAMPLE_INTEGER}',
+        id='both_errorcodes',
     ),
     pytest.param(
         errno_module.EILSEQ,
         None,
         errno_module.errorcode[errno_module.EILSEQ],
-        id='test_munge_oserror_errorcodes_no_winerror',
+        id='winerror_is_none',
+    ),
+    pytest.param(
+        errno_module.EILSEQ,
+        ABSENT,
+        errno_module.errorcode[errno_module.EILSEQ],
+        id='winerror_is_absent',
+    ),
+    pytest.param(
+        errno_module.EILSEQ,
+        0,
+        errno_module.errorcode[errno_module.EILSEQ],
+        id='winerror_is_zero',
     ),
     pytest.param(
         None,
-        42,
-        'WinError42',
-        id='test_munge_oserror_errorcodes_no_errno',
+        SAMPLE_INTEGER,
+        f'WinError{SAMPLE_INTEGER}',
+        id='errno_is_none',
+    ),
+    pytest.param(
+        0,
+        None,
+        None,
+        id='errno_is_zero',
     ),
     pytest.param(
         None,
         None,
         None,
-        id='test_munge_oserror_errorcodes_no_codes',
+        id='no_errorcodes_winerror_is_none',
     ),
     pytest.param(
-        -1,
+        None,
+        ABSENT,
+        None,
+        id='no_errorcodes_winerror_is_absent',
+    ),
+    pytest.param(
+        None,
+        0,
+        None,
+        id='no_errorcodes_winerror_is_zero',
+    ),
+    pytest.param(
+        -SAMPLE_INTEGER,
         None,
         None,
-        id='test_munge_oserror_errorcodes_invalid_errno',
+        id='invalid_errno',
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_munge_oserror_errorcodes(errno: int | None, winerror: int | None, expected: str | None) -> None:
+def test_munge_oserror_errorcodes_handling(errno: int | None, winerror: int | None, expected: str | None) -> None:
     """Test `munge_oserror()` handling of `errcodes`."""
     exc = cast('OSError', MockOSError(errno=errno, winerror=winerror))
     assert munge_oserror(exc)['errcodes'] == expected
@@ -72,71 +107,109 @@ def test_munge_oserror_errorcodes(errno: int | None, winerror: int | None, expec
 
 @pytest.mark.parametrize(('strerror', 'expected'), [
     pytest.param(
-        'Baseline, already normalized message',
-        'Baseline, already normalized message',
-        id='test_munge_oserror_strerror_baseline',
+        f'Aa, {SAMPLE_STRING}, Zz',
+        f'Aa, {SAMPLE_STRING}, Zz',
+        id='baseline',
     ),
     pytest.param(
         None,
         None,
-        id='test_munge_oserror_strerror_none',
+        id='strerror_is_none',
     ),
     pytest.param(
         '',
         None,
-        id='test_munge_oserror_strerror_empty',
+        id='strerror_is_empty',
     ),
     pytest.param(
-        'lowercase first letter',
-        'Lowercase first letter',
-        id='test_munge_oserror_strerror_lowercase',
+        f'aa, {SAMPLE_STRING}, Zz',
+        f'Aa, {SAMPLE_STRING}, Zz',
+        id='lowercase',
     ),
     pytest.param(
-        'Trailing period removed.',
-        'Trailing period removed',
-        id='test_munge_oserror_strerror_trailing_period',
+        f'Aa, {SAMPLE_STRING}, Zz.',
+        f'Aa, {SAMPLE_STRING}, Zz',
+        id='trailing_period',
     ),
     pytest.param(
-        'Multiple trailing periods removed.....',
-        'Multiple trailing periods removed',
-        id='test_munge_oserror_strerror_trailing_periods',
+        f'Aa, {SAMPLE_STRING}, Zz{'.' * SAMPLE_INTEGER}',
+        f'Aa, {SAMPLE_STRING}, Zz',
+        id='trailing_periods',
     ),
     pytest.param(
-        'full message normalization.',
-        'Full message normalization',
-        id='test_munge_oserror_strerror_full_normalization',
+        '.',
+        None,
+        id='only_period',
+    ),
+    pytest.param(
+        f'aa, {SAMPLE_STRING}, Zz.',
+        f'Aa, {SAMPLE_STRING}, Zz',
+        id='full_normalization',
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_munge_oserror_strerror(strerror: str | None, expected: str | None) -> None:
+def test_munge_oserror_strerror_handling(strerror: str | None, expected: str | None) -> None:
     """Test `munge_oserror()` handling of `strerror`."""
     exc = cast('OSError', MockOSError(strerror=strerror))
     assert munge_oserror(exc)['strerror'] == expected
 
 
-@pytest.mark.parametrize(('filename', 'expected'), [
+@pytest.mark.parametrize(('filename', 'filename2', 'expected_filename1', 'expected_filename2'), [
     pytest.param(
         None,
         None,
-        id='test_munge_oserror_filenames_none',
+        None,
+        None,
+        id='no_filenames',
     ),
     pytest.param(
-        'string_filename.suffix',
-        'string_filename.suffix',
-        id='test_munge_oserror_filenames_str',
+        f'1_{SAMPLE_FILENAME}',
+        f'2_{SAMPLE_FILENAME}',
+        f'1_{SAMPLE_FILENAME}',
+        f'2_{SAMPLE_FILENAME}',
+        id='filenames_are_strings',
     ),
     pytest.param(
-        b'bytes_filename.suffix',
-        os.fsdecode(b'bytes_filename.suffix'),
-        id='test_munge_oserror_filenames_bytes',
+        f'1_{SAMPLE_FILENAME}'.encode(),
+        f'2_{SAMPLE_FILENAME}'.encode(),
+        os.fsdecode(f'1_{SAMPLE_FILENAME}'.encode()),
+        os.fsdecode(f'2_{SAMPLE_FILENAME}'.encode()),
+        id='filenames_are_bytestrings',
+    ),
+    pytest.param(
+        f'1_{SAMPLE_FILENAME}',
+        f'2_{SAMPLE_FILENAME}'.encode(),
+        f'1_{SAMPLE_FILENAME}',
+        os.fsdecode(f'2_{SAMPLE_FILENAME}'.encode()),
+        id='filenames_are_str_and_bytes',
+    ),
+    pytest.param(
+        f'1_{SAMPLE_FILENAME}'.encode(),
+        f'2_{SAMPLE_FILENAME}',
+        os.fsdecode(f'1_{SAMPLE_FILENAME}'.encode()),
+        f'2_{SAMPLE_FILENAME}',
+        id='filenames_are_bytes_and_str',
+    ),
+    pytest.param(
+        SAMPLE_FILENAME,
+        None,
+        SAMPLE_FILENAME,
+        None,
+        id='test_munge_oserror_filenames_only_first',
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_munge_oserror_filenames(filename: str | bytes | None, expected: str | None) -> None:
+def test_munge_oserror_filenames_handling(
+    filename: str | bytes | None,
+    filename2: str | bytes | None,
+    expected_filename1: str | None,
+    expected_filename2: str | None,
+) -> None:
     """Test `munge_oserror()` handling of filenames."""
-    exc = cast('OSError', MockOSError(filename=filename, filename2=filename))
-    assert munge_oserror(exc)['filename1'] == expected
-    assert munge_oserror(exc)['filename2'] == expected
+    exc = cast('OSError', MockOSError(filename=filename, filename2=filename2))
+    munged = munge_oserror(exc)
+    assert munged['filename1'] == expected_filename1
+    assert munged['filename2'] == expected_filename2
 
 
 # pylint: disable-next=unused-variable
@@ -147,3 +220,52 @@ def test_munge_oserror_return_contract() -> None:
     assert isinstance(result, dict)
     assert result.keys() == {'errcodes', 'strerror', 'filename1', 'filename2'}
     assert all(v is None for v in result.values())
+
+
+@pytest.mark.parametrize(('exception', 'expected'), [
+    pytest.param(
+        OSError(SAMPLE_STRING),
+        {
+            'errcodes': None,
+            'strerror': None,
+            'filename1': None,
+            'filename2': None,
+        },
+        id='message_only',
+    ),
+    pytest.param(
+        OSError(
+            errno_module.ENOENT,
+            SAMPLE_STRING,
+            f'1_{SAMPLE_FILENAME}',
+            None,
+            f'2_{SAMPLE_FILENAME}',
+        ),
+        {
+            'errcodes': errno_module.errorcode[errno_module.ENOENT],
+            'strerror': SAMPLE_STRING,
+            'filename1': f'1_{SAMPLE_FILENAME}',
+            'filename2': f'2_{SAMPLE_FILENAME}',
+        },
+        id='both_filenames',
+    ),
+])
+# pylint: disable-next=unused-variable
+def test_munge_oserror_real_oserror_contract(exception: OSError, expected: dict[str, str | None]) -> None:
+    """Test `munge_oserror()` assumptions about `OSError` contract."""
+    assert munge_oserror(exception) == expected
+
+
+@pytest.mark.skipif(sys.platform != 'win32', reason='`win32` only test')
+# pylint: disable-next=unused-variable
+def test_munge_oserror_real_winerror() -> None:
+    """Test `munge_oserror()` with a real `winerror`."""
+    winerror = errno_module.ENOENT  # Used because its value is the same for both `errno` and `winerror`.
+    # An `errno` value of 0 is used below because it will be overwritten by the `winerror` value anyway.
+    exc = OSError(0, SAMPLE_STRING, f'1_{SAMPLE_FILENAME}', winerror, f'2_{SAMPLE_FILENAME}')
+    assert munge_oserror(exc) == {
+        'errcodes': f'{errno_module.errorcode[winerror]}/WinError{winerror}',
+        'strerror': SAMPLE_STRING,
+        'filename1': f'1_{SAMPLE_FILENAME}',
+        'filename2': f'2_{SAMPLE_FILENAME}',
+    }

@@ -6,15 +6,16 @@ if TYPE_CHECKING:
     from typing import Any
 
 __all__: list[str] = [
+    'SAMPLE_FILENAME',
     'SAMPLE_FLOAT',
     'SAMPLE_INTEGER',
     'SAMPLE_STRING',
     'CallableSpy',
 ]
 
-
-SAMPLE_INTEGER = 42
+SAMPLE_FILENAME = 'sample_filename_stem.suffix'
 SAMPLE_FLOAT = 137.036
+SAMPLE_INTEGER = 42
 SAMPLE_STRING = 'A sample test string'
 
 
