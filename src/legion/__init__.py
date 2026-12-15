@@ -475,7 +475,7 @@ def _get_exception_chain(exc: BaseException) -> list[tuple[BaseException, str]]:
     cause___marker = ' __cause__ '  # Both markers must have same length.
     context_marker = '__context__'  # Both markers must have same length.
 
-    while id(exc) not in seen:  # pragma: no branch
+    while id(exc) not in seen:
         seen.add(id(exc))  # Avoids technically 'impossible' cycles.
 
         if exc.__cause__ is not None:
@@ -675,8 +675,8 @@ def munge_oserror(exc: OSError) -> dict[str, str | None]:
         exc_errorcodes = f'{exc_errno}/{exc_winerror}'
     exc_errorcodes = exc_errorcodes or exc_errno or exc_winerror or None
 
-    if exc.strerror:
-        exc_message = f'{exc.strerror[0].upper()}{exc.strerror[1:].rstrip('.')}'
+    if exc.strerror and (normalized_message := exc.strerror.rstrip('.')):
+        exc_message = f'{normalized_message[0].upper()}{normalized_message[1:]}'
 
     return {
         'errcodes': exc_errorcodes,
