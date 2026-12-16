@@ -688,7 +688,7 @@ def munge_oserror(exc: OSError) -> dict[str, str | None]:
 
 def docs() -> str:
     """Return this module documentation rendered in Markdown format."""
-    if __doc__ is None:  # pragma: no cover
+    if __doc__ is None:
         raise RuntimeError
 
     docs_collector = _APIDocsCollector()
@@ -737,8 +737,8 @@ class _APIDocsCollector(ast.NodeVisitor):
 
         if class_docrecord is not None:
             if node.args.posonlyargs and node.args.posonlyargs[0].arg == 'self':
-                node.args.posonlyargs.pop(0)  # pragma: no cover  # Until posonlyargs are used in the module.
-            elif node.args.args and node.args.args[0].arg == 'self':  # pragma: no branch
+                node.args.posonlyargs.pop(0)
+            elif node.args.args and node.args.args[0].arg == 'self':
                 node.args.args.pop(0)
 
         return_annotation = ast.unparse(node.returns) if node.returns is not None else ''
@@ -777,7 +777,7 @@ class _APIDocsCollector(ast.NodeVisitor):
         for position, argument in enumerate(zip(positional_arguments, positional_defaults, strict=True), 1):
             digested.append(self._digest_argument(*argument))
             if position == len(arguments.posonlyargs):
-                digested.append(('/', '', ''))  # pragma: no cover  # Until posonlyargs are used in the module.
+                digested.append(('/', '', ''))
 
         if arguments.vararg or arguments.kwonlyargs:
             name, annotation, default_value = self._digest_argument(arguments.vararg)
@@ -886,7 +886,7 @@ def _unwrap_markdown(markdown: str) -> str:
         elif rstripped_line.lstrip().startswith('```'):
             unwrapped.append(paragraph)
             unwrapped.append(rstripped_line)
-            for quotedline in lines:  # pragma: no branch
+            for quotedline in lines:
                 rstripped_quoted_line = quotedline.rstrip()
                 unwrapped.append(rstripped_quoted_line)
                 if rstripped_quoted_line.lstrip() == '```':
@@ -1264,7 +1264,7 @@ if sys.platform == 'win32':
         # the 'sys.stdout' stream is redirected to 'NUL', another check,
         # a bit more complicated, is needed here. The test below has
         # been adapted from https://stackoverflow.com/a/33168697
-        return bool(windll.kernel32.GetConsoleMode(get_osfhandle(sys.stdout.fileno()), byref(c_uint())))   # pragma: no cover
+        return bool(windll.kernel32.GetConsoleMode(get_osfhandle(sys.stdout.fileno()), byref(c_uint())))
 
 
     def _is_attached_console_transient() -> bool:
