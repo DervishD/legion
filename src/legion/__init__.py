@@ -1305,9 +1305,14 @@ if sys.platform == 'win32':
         """Return the invocation name for the current execution.
 
         Possible return values:
-        - For `python -m package_name`, `__spec__.parent`
-        - For `python -m module_name`, `__spec__.name`
-        - For any other invocation, `pathlib.Path(sys.argv[0]).name`
+        - For `python -m package_name`:
+            `__spec__.name` without `.__main__` suffix.
+        - For `python -m package_name.module_name`:
+            `__spec__.name`.
+        - For `python -m module_name`:
+            `__spec__.name`
+        - For any other invocation:
+            `pathlib.Path(sys.argv[0]).name`
 
         Helper for `_is_attached_console_transient()`.
         """
@@ -1315,6 +1320,6 @@ if sys.platform == 'win32':
         spec = getattr(main, '__spec__', None)
 
         if spec is not None:
-            return spec.parent or spec.name
+            return spec.name.removesuffix('.__main__')
 
         return Path(sys.argv[0]).name
