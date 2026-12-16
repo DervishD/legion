@@ -192,17 +192,17 @@ class LegionLogger(logging.Logger):
         follows:
         - **File logging**
             - *full_log_output*: receives *all* messages in detailed
-            format (including a timestamp and some debugging info).
-            - *main_log_output*: receives messages with severity
-            `logging.INFO` or higher, with a simpler format but also
-            timestamped.
+                format (including a timestamp and some debugging info).
+            - *main_log_output*: receives messages which have a severity
+                of `logging.INFO` or higher, with a simpler format but
+                also timestamped.
             - If a file path is `None` or empty, it is not created.
         - **Console logging** (if *console* is `True`):
             - No timestamps are included in the messages.
             - Messages with severity of exactly `logging.INFO` go to the
-            standard output stream.
+                standard output stream.
             - Messages with severity of `logging.WARNING` or higher go
-            to the standard error stream.
+                to the standard error stream.
         - If all file paths are `None` (or empty), **and** *console* is
             `False`, then **NO LOGGING OUTPUT IS PRODUCED AT ALL**.
 
@@ -498,11 +498,11 @@ def _format_exception(exc: BaseException, chain_marker: str) -> str:
     """Format exception instance *exc* contents.
 
     Return a multiline string with the following items:
-        - the exception type name, preceded by a *chain_marker* if it is
-          the `__cause__` or the `__context__` of the previous exception
-          and followed by a string representation of the exception.
-        - the exception argument values, labelled.
-        - the traceback.
+        - The exception type name, preceded by a *chain_marker* if it is
+            the `__cause__` or `__context__` of the previous exception,
+            and followed by a string representation of the exception.
+        - The exception argument values, labelled.
+        - The traceback.
 
     The string does **NOT** end in a newline character, every section is
     properly aligned and indented, and bullet-like markers are used for
@@ -1010,18 +1010,18 @@ def get_project_metadata(eval_prefix: str = '!!') -> dict[str, Any] | None:
 
     The `version` dictionary contains the following keys:
     - `release`: the version number for public releases, an empty string
-    otherwise (for development or non-public releases, for example).
+        otherwise (for development or non-public releases, for example).
     - `tag`: the most recent version tag, without a leading `v`.
     - `distance`: the number of commits since the `tag`.
     - `branch`: current branch name, but lowercased and sanitized, so it
-    only contains characters in the `[a-z0-9]` set, replacing any other
-    characters by `xxx`. It is an empty string if the repository is in
-    the detached `HEAD` state.
+        only contains characters in the `[a-z0-9]` set. Other characters
+        are replaced by `xxx`. If the repository is in state of detached
+        `HEAD`, then it is an empty string.
     - `detached`: the `detached` string if the repository is in detached
-    `HEAD` state, otherwise it is an empty string.
+        `HEAD` state, otherwise it is an empty string.
     - `rev`: abbreviated commit hash, without a leading `g`.
     - `dirty`: The `.dirty` string when the working tree has uncommitted
-    changes, otherwise an empty string.
+        changes, otherwise an empty string.
 
     The `local` dictionary is actually a reference to the metadata table
     `tool.<project name>`, if present, otherwise is an empty dictionary.
@@ -1034,7 +1034,7 @@ def get_project_metadata(eval_prefix: str = '!!') -> dict[str, Any] | None:
     `None` is returned in any of these situations:
     - the project root cannot be determined.
     - the `pyproject.toml` file cannot be loaded (it is not found, it is
-    not readable, it has syntax errors, etc.).
+        not readable, it has syntax errors, etc.).
     - the project version cannot be resolved.
 
     **Note**: This function requires access to the project's source tree

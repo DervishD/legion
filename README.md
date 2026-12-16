@@ -70,7 +70,7 @@ Since this is many, it's *legion*. This package (currently, a single module) con
         With the default configuration, the behavior of the logger is as follows:
         - **File logging**
             - *full_log_output*: receives *all* messages in detailed format (including a timestamp and some debugging info).
-            - *main_log_output*: receives messages with severity `logging.INFO` or higher, with a simpler format but also timestamped.
+            - *main_log_output*: receives messages which have a severity of `logging.INFO` or higher, with a simpler format but also timestamped.
             - If a file path is `None` or empty, it is not created.
         - **Console logging** (if *console* is `True`):
             - No timestamps are included in the messages.
@@ -188,7 +188,7 @@ Since this is many, it's *legion*. This package (currently, a single module) con
     - `release`: the version number for public releases, an empty string otherwise (for development or non-public releases, for example).
     - `tag`: the most recent version tag, without a leading `v`.
     - `distance`: the number of commits since the `tag`.
-    - `branch`: current branch name, but lowercased and sanitized, so it only contains characters in the `[a-z0-9]` set, replacing any other characters by `xxx`. It is an empty string if the repository is in the detached `HEAD` state.
+    - `branch`: current branch name, but lowercased and sanitized, so it only contains characters in the `[a-z0-9]` set. Other characters are replaced by `xxx`. If the repository is in state of detached `HEAD`, then it is an empty string.
     - `detached`: the `detached` string if the repository is in detached `HEAD` state, otherwise it is an empty string.
     - `rev`: abbreviated commit hash, without a leading `g`.
     - `dirty`: The `.dirty` string when the working tree has uncommitted changes, otherwise an empty string.
