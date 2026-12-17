@@ -1,4 +1,5 @@
 """Test units for `ensure_utf8_output()`."""
+from functools import partial
 import sys
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
@@ -14,23 +15,22 @@ if TYPE_CHECKING:
 # pylint: disable-next=unused-variable
 def test_ensure_utf8_output_reconfigure(monkeypatch: pytest.MonkeyPatch) -> None:
     """Test decorator baseline."""
-    stdout_reconfigure_spy = CallableSpy(stub_returning(None))
-    stderr_reconfigure_spy = CallableSpy(stub_returning(None))
-    monkeypatch.setattr(sys, 'stdout', SimpleNamespace(reconfigure=stdout_reconfigure_spy))
-    monkeypatch.setattr(sys, 'stderr', SimpleNamespace(reconfigure=stderr_reconfigure_spy))
+    events_spy = CallableSpy(stub_returning(None))
+
+    monkeypatch.setattr(sys, 'stdout', SimpleNamespace(reconfigure=partial(events_spy, 'stdout')))
+    monkeypatch.setattr(sys, 'stderr', SimpleNamespace(reconfigure=partial(events_spy, 'stderr')))
 
     @ensure_utf8_output
     def example_function() -> None:
-        pass
+        events_spy('function')
 
     example_function()
 
-    assert stdout_reconfigure_spy.called
-    assert stdout_reconfigure_spy.call_count == 1
-    assert stdout_reconfigure_spy.calls == [(None, (), {'encoding': 'utf-8'})]
-    assert stderr_reconfigure_spy.called
-    assert stderr_reconfigure_spy.call_count == 1
-    assert stderr_reconfigure_spy.calls == [(None, (), {'encoding': 'utf-8'})]
+    assert events_spy.calls == [
+        (None, ('stdout',), {'encoding': 'utf-8'}),
+        (None, ('stderr',), {'encoding': 'utf-8'}),
+        (None, ('function',), {}),
+    ]
 
 
 # pylint: disable-next=unused-variable
