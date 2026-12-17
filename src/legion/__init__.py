@@ -1006,7 +1006,7 @@ def get_project_metadata(eval_prefix: str = '!!') -> dict[str, Any] | None:
     dictionary needs to be deep-copied and deep-merged instead.
 
     Additional metadata in available in the following toplevel keys:
-    - `project_root` (`str`): fully resolved repository root directory.
+    - `project_root` (`pathlib.Path`): resolved repository root dir.
     - `version` (`dict[str, str]`): project's version metadata.
     - `local` (`dict[str, Any]`): project's local metadata.
 

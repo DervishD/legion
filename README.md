@@ -180,7 +180,7 @@ Since this is many, it's *legion*. This package (currently, a single module) con
     The returned dictionary is multilevel. This means that shallow copy, shallow merge and the union operator will not work as expected. This dictionary needs to be deep-copied and deep-merged instead.
 
     Additional metadata in available in the following toplevel keys:
-    - `project_root` (`str`): fully resolved repository root directory.
+    - `project_root` (`pathlib.Path`): resolved repository root dir.
     - `version` (`dict[str, str]`): project's version metadata.
     - `local` (`dict[str, Any]`): project's local metadata.
 
