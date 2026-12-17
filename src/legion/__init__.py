@@ -1293,6 +1293,10 @@ if sys.platform == 'win32':
         # For a script, module or package, this is more complicated, but
         # if the console title contains the invocation name, then it is
         # reasonable to consider that the console is NOT transient.
+        #
+        # An empty invocation name, for example in a Python interactive
+        # session, is contained in any title so the console is marked as
+        # not transient.
         if getattr(sys, 'frozen', False):
             if console_title.value != sys.executable:
                 return False
