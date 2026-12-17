@@ -5,87 +5,129 @@ import pytest
 
 from legion import format_message
 
-MULTIPLIER = 42
-HEADING = 'heading'
 
-
-MESSAGE = 'message with   interspersed   whitespace'
-INDENTATION = '*' * MULTIPLIER
-DEFAULT_INDENTATION = ' '
-@pytest.mark.parametrize(('heading', 'message', 'indentation', 'expected'), [
+@pytest.mark.parametrize(('heading', 'message', 'expected'), [
     pytest.param(
-        None,
-        None,
-        None,
         '',
-        id='arguments_are_none',
+        '',
+        '',
+        id='both_empty',
+    ),
+    pytest.param(
+        whitespace,
+        whitespace,
+        '',
+        id='both_whitespace',
+    ),
+    pytest.param(
+        'heading',
+        '',
+        'heading',
+        id='heading_with_empty_message',
+    ),
+    pytest.param(
+        'heading',
+        whitespace,
+        'heading',
+        id='heading_with_whitespace_message',
     ),
     pytest.param(
         '',
-        '',
-        None,
-        '',
-        id='arguments_are_empty',
+        'message',
+        '>>>message',
+        id='message_with_empty_heading',
     ),
     pytest.param(
-        '',
-        MESSAGE,
-        None,
-        f'{DEFAULT_INDENTATION}{MESSAGE}',
-        id='missing_heading',
+        whitespace,
+        'message',
+        '>>>message',
+        id='message_with_whitespace_heading',
     ),
     pytest.param(
-        HEADING,
-        '',
-        None,
-        HEADING,
-        id='missing_message',
-    ),
-    pytest.param(
-        '',
-        f'{MESSAGE}  \n\n{MESSAGE}  ',
-        None,
-        f'{DEFAULT_INDENTATION}{MESSAGE}\n\n{DEFAULT_INDENTATION}{MESSAGE}',
-        id='multiline_message',
-    ),
-    pytest.param(
-        '',
-        MESSAGE,
-        INDENTATION,
-        f'{INDENTATION}{MESSAGE}',
-        id='custom_indentation',
-    ),
-    pytest.param(
-        HEADING,
-        f'{MESSAGE}\n\n{MESSAGE}',
-        INDENTATION,
-        f'{HEADING}\n{INDENTATION}{MESSAGE}\n\n{INDENTATION}{MESSAGE}',
-        id='full_featured',
+        'heading',
+        'message',
+        'heading\n>>>message',
+        id='heading_and_message',
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_format_message(heading: str, message: str, indentation: str | None, expected: str) -> None:
-    """Test output depending on the arguments."""
-    kwargs = {} if indentation is None else {'indentation': indentation}
+def test_format_message_composition(heading: str, message: str, expected: str) -> None:
+    """Test `format_message()` heading and message composition."""
+    assert format_message(heading, message, indentation='>>>') == expected
 
-    result = format_message(heading, message, **kwargs)
-    assert result == expected
 
-    if not heading:
-        result = format_message(whitespace, message, **kwargs)
-        assert result == expected
+@pytest.mark.parametrize(('heading', 'expected'), [
+    pytest.param(
+        '   heading',
+        '   heading',
+        id='leading_whitespace_preserved',
+    ),
+    pytest.param(
+        'heading  \t  \n',
+        'heading',
+        id='trailing_whitespace_stripped',
+    ),
+    pytest.param(
+        'one   two \t  \t   three\n    \nfour',
+        'one two three four',
+        id='internal_whitespace_collapsed',
+    ),
+])
+# pylint: disable-next=unused-variable
+def test_format_message_heading_normalization(heading: str, expected: str) -> None:
+    """Test `format_message()` heading normalization."""
+    assert format_message(heading, '') == expected
 
-    if not message:
-        result = format_message(heading, whitespace, **kwargs)
-        assert result == expected
+
+@pytest.mark.parametrize(('message', 'expected'), [
+    pytest.param(
+        'first line\nsecond line',
+        '>>>first line\n>>>second line',
+        id='every_line_indented',
+    ),
+    pytest.param(
+        '   first line\n\tsecond line',
+        '>>>   first line\n>>>\tsecond line',
+        id='leading_whitespace_preserved',
+    ),
+    pytest.param(
+        'first line   second line',
+        '>>>first line   second line',
+        id='internal_whitespace_preserved',
+    ),
+    pytest.param(
+        'first line  \nsecond line\t',
+        '>>>first line\n>>>second line',
+        id='trailing_whitespace_stripped',
+    ),
+    pytest.param(
+        '\n\nfirst line',
+        '\n\n>>>first line',
+        id='leading_blank_lines_preserved',
+    ),
+    pytest.param(
+        'first line\n\n\nsecond line',
+        '>>>first line\n\n\n>>>second line',
+        id='internal_blank_lines_preserved',
+    ),
+    pytest.param(
+        'first line\n  \t\nsecond line',
+        '>>>first line\n\n>>>second line',
+        id='whitespace_only_line_emptied',
+    ),
+    pytest.param(
+        'first line\n\n  \n',
+        '>>>first line',
+        id='trailing_blank_lines_removed',
+    ),
+])
+# pylint: disable-next=unused-variable
+def test_format_message_message_formatting(message: str, expected: str) -> None:
+    """Test `format_message()` message formatting."""
+    assert format_message('', message, indentation='>>>') == expected
 
 
 # pylint: disable-next=unused-variable
-def test_format_message_heading_normalization() -> None:
-    """Test heading normalization in `format_message()`."""
-    heading = whitespace + f'{HEADING}{whitespace}{HEADING}' * MULTIPLIER + whitespace
-
-    result = format_message(heading, '')
-    expected = whitespace + f'{HEADING} {HEADING}' * MULTIPLIER
-
-    assert result == expected
+def test_format_message_default_indentation() -> None:
+    """Test `format_message()` default indentation (a single space)."""
+    assert format_message('', 'message') == ' message'
