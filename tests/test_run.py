@@ -11,6 +11,59 @@ from .helpers import CallableSpy, stub_returning
 
 @pytest.mark.parametrize(('platform', 'input_kwargs', 'expected_kwargs'), [
     pytest.param(
+        'any',
+        {},
+        {
+            'capture_output': True,
+            'check': False,
+            'text': True,
+            'errors': 'replace',
+        },
+        id='baseline',
+    ),
+    pytest.param(
+        'any',
+        {'capture_output': False},
+        {
+            'capture_output': False,
+            'check': False,
+        },
+        id='capture_output_modified',
+    ),
+    pytest.param(
+        'any',
+        {'check': True},
+        {
+            'capture_output': True,
+            'check': True,
+            'text': True,
+            'errors': 'replace',
+        },
+        id='check_modified',
+    ),
+    pytest.param(
+        'any',
+        {'text': False},
+        {
+            'capture_output': True,
+            'check': False,
+            'text': False,
+            'errors': 'replace',
+        },
+        id='text_modified',
+    ),
+    pytest.param(
+        'any',
+        {'errors': 'strict'},
+        {
+            'capture_output': True,
+            'check': False,
+            'text': True,
+            'errors': 'strict',
+        },
+        id='errors_modified',
+    ),
+    pytest.param(
         'win32',
         {},
         {
@@ -20,7 +73,7 @@ from .helpers import CallableSpy, stub_returning
             'errors': 'replace',
             'creationflags': subprocess.CREATE_NO_WINDOW,
         },
-        id='test_run_win32_baseline',
+        id='win32_baseline',
     ),
     pytest.param(
         'win32',
@@ -32,60 +85,7 @@ from .helpers import CallableSpy, stub_returning
             'errors': 'replace',
             'creationflags': 42,
         },
-        id='test_run_win32_creationflags_modified',
-    ),
-    pytest.param(
-        'any',
-        {},
-        {
-            'capture_output': True,
-            'check': False,
-            'text': True,
-            'errors': 'replace',
-        },
-        id='test_run_baseline',
-    ),
-    pytest.param(
-        'any',
-        {'capture_output': False},
-        {
-            'capture_output': False,
-            'check': False,
-        },
-        id='test_run_capture_output_modified',
-    ),
-    pytest.param(
-        'any',
-        {'check': True},
-        {
-            'capture_output': True,
-            'check': True,
-            'text': True,
-            'errors': 'replace',
-        },
-        id='test_run_check_modified',
-    ),
-    pytest.param(
-        'any',
-        {'text': False},
-        {
-            'capture_output': True,
-            'check': False,
-            'text': False,
-            'errors': 'replace',
-        },
-        id='test_run_text_modified',
-    ),
-    pytest.param(
-        'any',
-        {'errors': 'strict'},
-        {
-            'capture_output': True,
-            'check': False,
-            'text': True,
-            'errors': 'strict',
-        },
-        id='test_run_errors_modified',
+        id='win32_creationflags_modified',
     ),
 ])
 # pylint: disable-next=unused-variable

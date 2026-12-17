@@ -680,13 +680,13 @@ MATRIX_ROWS = [
 
 
 SPECIAL_ROWS = [
-    pytest.param(('99999999_999999', 'LVL', '', 'f', 'a | b'), id='message_with_separator'),
-    pytest.param(('99999999_999999', 'LVL', '', 'f', '|'), id='message_that_is_a_separator'),
-    pytest.param(('99999999_999999', 'LVL', '', 'f', 'ERROR | not a level'), id='message_looks_like_a_level'),
-    pytest.param(('99999999_999999', 'LVL', '', 'f', 'bar() baz'), id='message_with_parentheses'),
-    pytest.param(('99999999_999999', 'LVL', '', 'f', '(parenthesized) text'), id='message_starting_with_parenthesis'),
-    pytest.param(('99999999_999999', 'LVL', '', 'f', ' leading space'), id='message_with_leading_space'),
-    pytest.param(('99999999_999999', '', '', '', 'call foo() now'), id='message_with_parentheses_after_first_word'),
+    pytest.param(('99999999_999999', 'LVL', '', 'f', 'a | b'),                id='message_with_separator'),
+    pytest.param(('99999999_999999', 'LVL', '', 'f', '|'),                    id='message_that_is_a_separator'),
+    pytest.param(('99999999_999999', 'LVL', '', 'f', 'ERROR | not a level'),  id='message_looks_like_a_level'),
+    pytest.param(('99999999_999999', 'LVL', '', 'f', 'bar() baz'),            id='message_with_parens'),
+    pytest.param(('99999999_999999', 'LVL', '', 'f', '(parenthesized) text'), id='message_starting_with_parens'),
+    pytest.param(('99999999_999999', 'LVL', '', 'f', ' leading space'),       id='message_with_leading_space'),
+    pytest.param(('99999999_999999', '',    '', '',  'call foo() now'),       id='message_with_parens_inside'),
 ]
 
 

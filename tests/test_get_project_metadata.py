@@ -23,21 +23,25 @@ if TYPE_CHECKING:
     from typing import Any
 
 
-
-
-########################################################################
-#                                                                      #
-#   Test units for _git_repository_root()                              #
-#                                                                      #
-########################################################################
-
-
-
-
 @pytest.mark.parametrize(('returncode', 'stdout' , 'expected'), [
-    pytest.param(0, 'example_repo', Path('example_repo').resolve(), id='test_git_repository_root_baseline'),
-    pytest.param(0, 'example_repo\n\n', Path('example_repo').resolve(), id='test_git_repository_root_newlines'),
-    pytest.param(1, '', None, id='test_git_repository_root_not_found'),
+    pytest.param(
+        0,
+        'example_repo',
+        Path('example_repo').resolve(),
+        id='baseline',
+    ),
+    pytest.param(
+        0,
+        'example_repo\n\n',
+        Path('example_repo').resolve(),
+        id='with_newlines',
+    ),
+    pytest.param(
+        1,
+        '',
+        None,
+        id='root_not_found',
+    ),
 ])
 # pylint: disable-next=unused-variable
 def test__git_repository_root(
@@ -55,17 +59,6 @@ def test__git_repository_root(
     assert result == expected
     assert mock_run_spy.called
     assert mock_run_spy.call_count == 1
-
-
-
-
-########################################################################
-#                                                                      #
-#   Test units for _load_pyproject()                                   #
-#                                                                      #
-########################################################################
-
-
 
 
 # pylint: disable-next=unused-variable
@@ -108,17 +101,6 @@ def test__load_pyproject__invalid_toml(tmp_path: Path) -> None:
         _load_pyproject(tmp_path)
 
 
-
-
-########################################################################
-#                                                                      #
-#   Test units for _get_version_metadata()                             #
-#                                                                      #
-########################################################################
-
-
-
-
 class MockCompletedProcess:
     """Mock implementation of `subprocess.CompletedProcess`."""  # ruff: ignore[D204]
     def __init__(self, returncode: int, stdout: str) -> None:
@@ -158,9 +140,21 @@ def build_test_version_metadata_dict(*values: str) -> dict[str, str]:
 
 
 @pytest.mark.parametrize(('changelog_contents', 'expected'), [
-    pytest.param(f'## [{RELEASE}] 2084-07-07 06:54:54.9', RELEASE, id='test__get_version_metadata_changelog_baseline'),
-    pytest.param('## []', '', id='test__get_version_metadata_changelog_no_match'),
-    pytest.param('', '', id='test__get_version_metadata_changelog_empty'),
+    pytest.param(
+        f'## [{RELEASE}] 2084-07-07 06:54:54.9',
+        RELEASE,
+        id='baseline',
+    ),
+    pytest.param(
+        '## []',
+        '',
+        id='no_match',
+    ),
+    pytest.param(
+        '',
+        '',
+        id='empty',
+    ),
 ])
 # pylint: disable-next=unused-variable
 def test__get_version_metadata_changelog(
@@ -217,32 +211,32 @@ def test__get_version_metadata_changelog_no_data(
     pytest.param(
         [MockCompletedProcess(1, '')],
         None,
-        id='test_resolve_version_git_no_metadata',
+        id='no_metadata',
     ),
     pytest.param(
         [MockCompletedProcess(0, CLEAN_WORKTREE), MockCompletedProcess(0, BRANCH)],
         build_test_version_metadata_dict(TAG, DISTANCE, BRANCH, '', REV, ''),
-        id='test_resolve_version_git_baseline_clean',
+        id='baseline_clean',
     ),
     pytest.param(
         [MockCompletedProcess(0, DIRTY_WORKTREE), MockCompletedProcess(0, BRANCH)],
         build_test_version_metadata_dict(TAG, DISTANCE, BRANCH, '', REV, DIRTY),
-        id='test_resolve_version_git_baseline_dirty',
+        id='baseline_dirty',
     ),
     pytest.param(
         [MockCompletedProcess(0, CLEAN_NOT_V_NOR_G), MockCompletedProcess(0, BRANCH)],
         build_test_version_metadata_dict(TAG, DISTANCE, BRANCH, '', REV, ''),
-        id='test_resolve_version_git_no_v_nor_g',
+        id='neither_v_nor_g',
     ),
     pytest.param(
         [MockCompletedProcess(0, CLEAN_WORKTREE), MockCompletedProcess(1, '')],
         build_test_version_metadata_dict(TAG, DISTANCE, '', DETACHED, REV, ''),
-        id='test_resolve_version_git_detached_head',
+        id='detached_head',
     ),
     pytest.param(
         [MockCompletedProcess(0, CLEAN_WORKTREE), MockCompletedProcess(0, f'branch with,{BRANCH}/extra-separators')],
         build_test_version_metadata_dict(TAG, DISTANCE, f'branchxxxwithxxx{BRANCH}xxxextraxxxseparators', '', REV, ''),
-        id='test_resolve_version_git_sanitize_branch',
+        id='sanitize_branch',
     ),
 ])
 # pylint: disable-next=unused-variable
@@ -256,17 +250,6 @@ def test__get_version_metadata_git(
 
     version_metadata = _get_version_metadata()
     assert version_metadata == expected
-
-
-
-
-########################################################################
-#                                                                      #
-#   Test units for _resolve_metadata()                                 #
-#                                                                      #
-########################################################################
-
-
 
 
 EVAL_PREFIX = '!!'
@@ -346,17 +329,6 @@ def test__resolve_metadata_unresolvable_placeholder(metadata: dict[str, Any]) ->
     metadata['local']['dict']['unresolvable'] = '{unresolvable[placeholder]}'
     with pytest.raises(KeyError):
         _resolve_metadata(metadata, EVAL_PREFIX)
-
-
-
-
-########################################################################
-#                                                                      #
-#   Test units for get_project_metadata()                              #
-#                                                                      #
-########################################################################
-
-
 
 
 TEST_PROJECT_ROOT = Path('/example/fake/project_root')

@@ -14,17 +14,25 @@ V = 'value'
 
 
 @pytest.mark.parametrize(('contents', 'expected'), [
-    pytest.param('', {}, id='test_get_credentials_empty_contents'),
-    pytest.param('this is not [ valid toml !!!', None, id='test_get_credentials_invalid_contents'),
+    pytest.param(
+        '',
+        {},
+        id='empty_contents',
+    ),
+    pytest.param(
+        'this is not [ valid toml !!!',
+        None,
+        id='invalid_contents',
+    ),
     pytest.param(
         f'[{S}]\n{K}1 = "{V}1"\n{K}2 = "{V}2"',
         {S: {f'{K}1': f'{V}1', f'{K}2': f'{V}2'}},
-        id='test_get_credentials_single_section',
+        id='single_section',
     ),
     pytest.param(
         f'[{S}1]\n{K}11 = "{V}11"\n{K}12 = "{V}12"\n[{S}2]\n{K}21 = "{V}21"\n{K}22 = "{V}22"',
         {f'{S}1': {f'{K}11': f'{V}11', f'{K}12': f'{V}12'}, f'{S}2': {f'{K}21': f'{V}21', f'{K}22': f'{V}22'}},
-        id='test_get_credentials_multiple_sections',
+        id='multiple_sections',
     ),
 ])
 # pylint: disable-next=unused-variable
