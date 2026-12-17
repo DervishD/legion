@@ -12,8 +12,6 @@ import pytest
 
 from legion import _LateBindingStreamHandler, get_logger, LegionLogger  # pyright: ignore[reportPrivateUsage]
 
-from .helpers import SAMPLE_FLOAT, SAMPLE_INTEGER, SAMPLE_STRING
-
 if TYPE_CHECKING:
     from collections.abc import Generator
     from typing import Any
@@ -246,15 +244,16 @@ def test_no_handlers(path: str | None) -> None:
 # pylint: disable-next=unused-variable
 def test_logging_to_files_only(capsys: pytest.CaptureFixture[str], logging_paths: LoggingPaths) -> None:
     """Test that nothing is written to the console if it is disabled."""
+    message = 'A warning message'
     logger = get_logger(__name__)
     logger.config(main_log_output=logging_paths.main, full_log_output=logging_paths.full, console=False)
-    logger.warning(SAMPLE_STRING)
+    logger.warning(message)
 
     captured = capsys.readouterr()
 
     assert (captured.out, captured.err) == ('', '')
-    assert parse_logfile(logging_paths.main)[LoggingFields.MESSAGES] == [SAMPLE_STRING]
-    assert parse_logfile(logging_paths.full)[LoggingFields.MESSAGES] == [SAMPLE_STRING]
+    assert parse_logfile(logging_paths.main)[LoggingFields.MESSAGES] == [message]
+    assert parse_logfile(logging_paths.full)[LoggingFields.MESSAGES] == [message]
 
 
 @pytest.mark.parametrize(('logging_function_name', 'expects_main_log', 'expects_stdout', 'expects_stderr'), [
@@ -309,7 +308,7 @@ def test_logging_functions(  # ruff: ignore[PLR0913,PLR0917]
     levelname = logging_function_name.upper()
     funcname = request.function.__name__
 
-    message = f'{SAMPLE_STRING}\n{SAMPLE_STRING[::-1]}\n\n{SAMPLE_STRING.swapcase()}\n\n'
+    message = 'This is a multiline\nwith some extra newlines\n\nlogging message.\n\n'
     expected = message.split('\n')
 
     getattr(logger, logging_function_name)(message)
@@ -350,37 +349,38 @@ def test_intermediate_logging_level(
     """
     level = (logging.INFO + logging.WARNING) // 2
     level_name = 'CUSTOM_LEVEL_NAME'
+    message = 'A logging message'
     # ruff: ignore[SLF001]  # pylint: disable-next=protected-access
     monkeypatch.setitem(logging._levelToName, level, level_name)  # pyright: ignore[reportPrivateUsage]
 
-    logger.log(level, SAMPLE_STRING)
+    logger.log(level, message)
 
     captured = capsys.readouterr()
 
     assert (captured.out, captured.err) == ('', '')
-    assert parse_logfile(logging_paths.main)[LoggingFields.MESSAGES] == [SAMPLE_STRING]
+    assert parse_logfile(logging_paths.main)[LoggingFields.MESSAGES] == [message]
     assert parse_logfile(logging_paths.full)[LoggingFields.LOGLEVELS] == [level_name]
 
 
 @pytest.mark.parametrize('message', [
     pytest.param(
-        f'{SAMPLE_STRING}.',
+        'No leading or trailing whitespace.',
         id='no_whitespace',
     ),
     pytest.param(
-        f'   {SAMPLE_STRING}.',
+        '   Leading whitespace.',
         id='leading_whitespace',
     ),
     pytest.param(
-        f'\n{SAMPLE_STRING}.',
+        '\nLeading newline.',
         id='leading_newline',
     ),
     pytest.param(
-        f'{SAMPLE_STRING}.\n',
+        'Trailing newline.\n',
         id='trailing_newline',
     ),
     pytest.param(
-        f'\n{SAMPLE_STRING}.\n',
+        '\nBoth leading and trailing newlines.\n',
         id='both_newlines',
     ),
 ])
@@ -402,28 +402,28 @@ def test_whitespace_honoring(
 
 @pytest.mark.parametrize(('message', 'expected'), [
     pytest.param(
-        f'{SAMPLE_STRING}   ',
-        [SAMPLE_STRING],
+        'Trailing spaces   ',
+        ['Trailing spaces'],
         id='trailing_spaces',
     ),
     pytest.param(
-        f'{SAMPLE_STRING}\t \t',
-        [SAMPLE_STRING],
+        'Trailing tabs\t\t\t',
+        ['Trailing tabs'],
         id='trailing_tabs',
     ),
     pytest.param(
-        f'{SAMPLE_STRING}   \n{SAMPLE_STRING[::-1]} \t\n{SAMPLE_STRING.swapcase()}',
-        [SAMPLE_STRING, SAMPLE_STRING[::-1], SAMPLE_STRING.swapcase()],
+        'First line   \nSecond line   \t\nLast line.',
+        ['First line', 'Second line', 'Last line.'],
         id='trailing_inner_lines',
     ),
     pytest.param(
-        f'{SAMPLE_STRING}\n   \n{SAMPLE_STRING[::-1]}',
-        [SAMPLE_STRING, '', SAMPLE_STRING[::-1]],
+        'Next line is whitespace-only\n   \nPrevious line is whitespace-only',
+        ['Next line is whitespace-only', '', 'Previous line is whitespace-only'],
         id='whitespace_only_line',
     ),
     pytest.param(
-        f'{SAMPLE_STRING}   \n',
-        [SAMPLE_STRING, ''],
+        'Trailing spaces before the newline character   \n',
+        ['Trailing spaces before the newline character', ''],
         id='spaces_before_newline',
     ),
 ])
@@ -446,17 +446,19 @@ def test_trailing_whitespace_stripped(
 # pylint: disable-next=unused-variable
 def test_indentation(logger: LegionLogger) -> None:
     """Test that logging requested indentation is honored."""
+    indentation_level = 3
+
     assert logger.indentation == ''  # pylint: disable=use-implicit-booleaness-not-comparison-to-string
 
     logger.indent()
     assert logger.indentation == INDENT_CHAR
-    for _ in range(SAMPLE_INTEGER):
+    for _ in range(indentation_level):
         logger.indent()
-    assert logger.indentation == INDENT_CHAR + INDENT_CHAR * SAMPLE_INTEGER
+    assert logger.indentation == INDENT_CHAR * (indentation_level + 1)
 
     logger.dedent()
-    assert logger.indentation == INDENT_CHAR * SAMPLE_INTEGER
-    for _ in range(SAMPLE_INTEGER):
+    assert logger.indentation == INDENT_CHAR * indentation_level
+    for _ in range(indentation_level):
         logger.dedent()
     assert logger.indentation == ''  # pylint: disable=use-implicit-booleaness-not-comparison-to-string
 
@@ -464,8 +466,8 @@ def test_indentation(logger: LegionLogger) -> None:
     logger.indent()
     assert logger.indentation == INDENT_CHAR
 
-    logger.set_indent(SAMPLE_INTEGER)
-    assert logger.indentation == INDENT_CHAR * SAMPLE_INTEGER
+    logger.set_indent(indentation_level)
+    assert logger.indentation == INDENT_CHAR * indentation_level
 
     logger.set_indent(0)
     assert logger.indentation == ''  # pylint: disable=use-implicit-booleaness-not-comparison-to-string
@@ -473,8 +475,8 @@ def test_indentation(logger: LegionLogger) -> None:
 
 @pytest.mark.parametrize('invalid_level',
     [
-        -SAMPLE_INTEGER,
-        SAMPLE_FLOAT,
+        -42,
+        137.036,
         '+',
         '-',
         None,
@@ -488,13 +490,14 @@ def test_invalid_indentation(logger: LegionLogger, invalid_level: Any) -> None: 
 
     It should not change indentation in that case.
     """
-    logger.set_indent(SAMPLE_INTEGER)
+    indentation_level = 3
+    logger.set_indent(indentation_level)
 
     with pytest.raises(ValueError, match=re.escape(str(invalid_level))) as excinfo:
         logger.set_indent(invalid_level)
 
     assert excinfo.value.args == (invalid_level,)
-    assert logger.indentation == INDENT_CHAR * SAMPLE_INTEGER
+    assert logger.indentation == INDENT_CHAR * indentation_level
 
 
 # pylint: disable-next=unused-variable
@@ -505,20 +508,23 @@ def test_indentation_in_output(
     logging_paths: LoggingPaths,
 ) -> None:
     """Test that the indentation is applied to every output."""
-    indentation = INDENT_CHAR * SAMPLE_INTEGER
-    for _ in range(SAMPLE_INTEGER):
+    message = 'An informational message'
+    indentation_level = 3
+    indentation = INDENT_CHAR * indentation_level
+
+    for _ in range(indentation_level):
         logger.indent()
-    logger.info(SAMPLE_STRING)
+    logger.info(message)
 
     parsed_main_logfile = parse_logfile(logging_paths.main)
     parsed_full_logfile = parse_logfile(logging_paths.full)
 
     assert parsed_main_logfile[LoggingFields.INDENTATIONS] == [indentation]
-    assert parsed_main_logfile[LoggingFields.MESSAGES] == [SAMPLE_STRING]
+    assert parsed_main_logfile[LoggingFields.MESSAGES] == [message]
     assert parsed_full_logfile[LoggingFields.INDENTATIONS] == [indentation]
     assert parsed_full_logfile[LoggingFields.FUNCNAMES] == [request.function.__name__]
-    assert parsed_full_logfile[LoggingFields.MESSAGES] == [SAMPLE_STRING]
-    assert capsys.readouterr().out.splitlines() == [f'{indentation}{SAMPLE_STRING}']
+    assert parsed_full_logfile[LoggingFields.MESSAGES] == [message]
+    assert capsys.readouterr().out.splitlines() == [f'{indentation}{message}']
 
 
 # pylint: disable-next=unused-variable
@@ -528,6 +534,8 @@ def test_indentation_default_value() -> None:
     For foreign records, it will not exist, so it gets a default value,
     to wit, an empty string.
     """
+    message = 'An informational message'
+
     get_logger(__name__).config(console=True)
     handlers = logging.getLogger().handlers
 
@@ -535,14 +543,14 @@ def test_indentation_default_value() -> None:
         'name': 'third_party_logger',
         'levelno': logging.INFO,
         'levelname': logging.getLevelName(logging.INFO),
-        'msg': SAMPLE_STRING,
+        'msg': message,
     })
     assert not hasattr(foreign_record, 'indentation')
 
     formatted_outputs = [handler.format(foreign_record) for handler in handlers]
 
     assert len(handlers) == 2  # ruff: ignore[PLR2004]
-    assert formatted_outputs == [SAMPLE_STRING] * len(handlers)
+    assert formatted_outputs == [message] * len(handlers)
     assert isinstance(vars(foreign_record)['indentation'], str)
     assert not vars(foreign_record)['indentation']
 
@@ -550,7 +558,9 @@ def test_indentation_default_value() -> None:
 # pylint: disable-next=unused-variable
 def test_custom_formats(capsys: pytest.CaptureFixture[str], logging_paths: LoggingPaths) -> None:
     """Test that custom formats are used, including `indentation`."""
+    message = 'An informational message'
     logger = get_logger(__name__)
+
     logger.config(
         main_log_output=logging_paths.main,
         full_log_output=logging_paths.full,
@@ -560,18 +570,21 @@ def test_custom_formats(capsys: pytest.CaptureFixture[str], logging_paths: Loggi
     )
 
     logger.indent()
-    logger.info(SAMPLE_STRING)
+    logger.info(message)
 
     levelname = logging.getLevelName(logging.INFO)
-    assert logging_paths.main.read_text(encoding='utf-8').splitlines() == [f'MAIN {levelname}  {SAMPLE_STRING}']
-    assert logging_paths.full.read_text(encoding='utf-8').splitlines() == [f'FULL {levelname}  {SAMPLE_STRING}']
-    assert capsys.readouterr().out.splitlines() == [f'CONSOLE  {SAMPLE_STRING}']
+    assert logging_paths.main.read_text(encoding='utf-8').splitlines() == [f'MAIN {levelname}  {message}']
+    assert logging_paths.full.read_text(encoding='utf-8').splitlines() == [f'FULL {levelname}  {message}']
+    assert capsys.readouterr().out.splitlines() == [f'CONSOLE  {message}']
 
 
 # pylint: disable-next=unused-variable
 def test_reconfiguration(capsys: pytest.CaptureFixture[str], logger: LegionLogger, logging_paths: LoggingPaths) -> None:
     """Test that a new configuration replaces the previous one."""
-    logger.info('%s_1', SAMPLE_STRING)
+    first_message = 'A first informational message'
+    second_message = 'A second informational message'
+
+    logger.info(first_message)
 
     logger.config(main_log_output=logging_paths.main, full_log_output=logging_paths.full)
 
@@ -579,16 +592,18 @@ def test_reconfiguration(capsys: pytest.CaptureFixture[str], logger: LegionLogge
     assert not logging_paths.main.read_text(encoding='utf-8')
     assert not logging_paths.full.read_text(encoding='utf-8')
 
-    logger.info('%s_2', SAMPLE_STRING)
+    logger.info(second_message)
 
-    assert parse_logfile(logging_paths.main)[LoggingFields.MESSAGES] == [f'{SAMPLE_STRING}_2']
-    assert parse_logfile(logging_paths.full)[LoggingFields.MESSAGES] == [f'{SAMPLE_STRING}_2']
-    assert capsys.readouterr().out.splitlines() == [f'{SAMPLE_STRING}_1', f'{SAMPLE_STRING}_2']
+    assert parse_logfile(logging_paths.main)[LoggingFields.MESSAGES] == [second_message]
+    assert parse_logfile(logging_paths.full)[LoggingFields.MESSAGES] == [second_message]
+    assert capsys.readouterr().out.splitlines() == [first_message, second_message]
 
 
 # pylint: disable-next=unused-variable
 def test_late_bound_streams(monkeypatch: pytest.MonkeyPatch, logger: LegionLogger) -> None:
     """Test that console handlers streams are bound at emit time."""
+    message = 'An informational message'
+
     for handler in logging.getLogger().handlers:
         if isinstance(handler, _LateBindingStreamHandler):
             handler.filters.clear()
@@ -597,10 +612,10 @@ def test_late_bound_streams(monkeypatch: pytest.MonkeyPatch, logger: LegionLogge
     monkeypatch.setattr(sys, 'stdout', stdout_stream := io.StringIO())
     monkeypatch.setattr(sys, 'stderr', stderr_stream := io.StringIO())
 
-    logger.info(SAMPLE_STRING)
+    logger.info(message)
 
-    assert stdout_stream.getvalue() == f'{SAMPLE_STRING}\n'
-    assert stderr_stream.getvalue() == f'{SAMPLE_STRING}\n'
+    assert stdout_stream.getvalue() == f'{message}\n'
+    assert stderr_stream.getvalue() == f'{message}\n'
 
 
 # pylint: disable-next=unused-variable
@@ -611,18 +626,21 @@ def test_exception_traceback(
     logging_paths: LoggingPaths,
 ) -> None:
     """Test that tracebacks are formatted with one record per line."""
+    value_error_message = 'A ValueError exception was raised'
+    log_message = 'An exception log message'
+
     try:
-        raise ValueError(SAMPLE_STRING[::-1])  # ruff: ignore[TRY301]
+        raise ValueError(value_error_message)  # ruff: ignore[TRY301]
     except ValueError:
-        logger.exception(SAMPLE_STRING)
+        logger.exception(log_message)
 
     parsed_full_logfile = parse_logfile(logging_paths.full)
     parsed_main_logfile = parse_logfile(logging_paths.main)
     messages = parsed_full_logfile[LoggingFields.MESSAGES]
 
-    assert messages[0] == SAMPLE_STRING
+    assert messages[0] == log_message
     assert len(messages) > 1
-    assert SAMPLE_STRING[::-1] in '\n'.join(messages[1:])
+    assert value_error_message in '\n'.join(messages[1:])
     assert '' not in parsed_full_logfile[LoggingFields.TIMESTAMPS]
     assert '' not in parsed_main_logfile[LoggingFields.TIMESTAMPS]
     assert set(parsed_full_logfile[LoggingFields.LOGLEVELS]) == {logging.getLevelName(logging.ERROR)}
@@ -651,11 +669,11 @@ MATRIX_ROWS = [
         # Level names.
         ('', 'L', 'LL', 'L' * LegionLogger.LEVELNAME_MAX_LEN, 'L_' + 'L' * LegionLogger.LEVELNAME_MAX_LEN),
         # Indentations.
-        ('', ' ', ' ' * SAMPLE_INTEGER),
+        ('', ' ', '   '),
         # Function names.
-        ('', f'function_{SAMPLE_STRING.replace(' ', '_')}'),
+        ('', 'a_function_name'),
         # Messages.
-        ('', SAMPLE_STRING[::-1]),
+        ('', 'A logging messsage'),
     )
     if funcname or message or not indentation
 ]

@@ -1,6 +1,7 @@
 """Test units for `munge_oserror()`."""
 import errno as errno_module
 import os
+from pathlib import Path
 import sys
 from typing import cast
 
@@ -8,10 +9,13 @@ import pytest
 
 from legion import munge_oserror
 
-from .helpers import SAMPLE_FILENAME, SAMPLE_INTEGER, SAMPLE_STRING
+from .helpers import REQUIRES_WIN32
 
 ABSENT = sentinel('ABSENT')
 
+SAMPLE_STRERROR = 'An strerror message from the operating system.'
+SAMPLE_FILENAME_1 = str(Path('a_directory', 'first_filename_stem.a_suffix'))
+SAMPLE_FILENAME_2 = str(Path('another_directory', 'second_filename_stem.a_suffix'))
 
 class MockOSError:
     """Minimal `OSError` replacement, for testing under full control.
@@ -39,8 +43,8 @@ class MockOSError:
 @pytest.mark.parametrize(('errno', 'winerror', 'expected'), [
     pytest.param(
         errno_module.EILSEQ,
-        SAMPLE_INTEGER,
-        f'{errno_module.errorcode[errno_module.EILSEQ]}/WinError{SAMPLE_INTEGER}',
+        42,
+        f'{errno_module.errorcode[errno_module.EILSEQ]}/WinError42',
         id='both_errorcodes',
     ),
     pytest.param(
@@ -63,8 +67,8 @@ class MockOSError:
     ),
     pytest.param(
         None,
-        SAMPLE_INTEGER,
-        f'WinError{SAMPLE_INTEGER}',
+        42,
+        'WinError42',
         id='errno_is_none',
     ),
     pytest.param(
@@ -92,7 +96,7 @@ class MockOSError:
         id='no_errorcodes_winerror_is_zero',
     ),
     pytest.param(
-        -SAMPLE_INTEGER,
+        -42,
         None,
         None,
         id='invalid_errno',
@@ -111,8 +115,8 @@ def test_munge_oserror_errorcodes_handling(
 
 @pytest.mark.parametrize(('strerror', 'expected'), [
     pytest.param(
-        f'Aa, {SAMPLE_STRING}, Zz',
-        f'Aa, {SAMPLE_STRING}, Zz',
+        'Baseline string, uppercase, no ending period',
+        'Baseline string, uppercase, no ending period',
         id='baseline',
     ),
     pytest.param(
@@ -126,18 +130,18 @@ def test_munge_oserror_errorcodes_handling(
         id='strerror_is_empty',
     ),
     pytest.param(
-        f'aa, {SAMPLE_STRING}, Zz',
-        f'Aa, {SAMPLE_STRING}, Zz',
+        'lowercase string',
+        'Lowercase string',
         id='lowercase',
     ),
     pytest.param(
-        f'Aa, {SAMPLE_STRING}, Zz.',
-        f'Aa, {SAMPLE_STRING}, Zz',
+        'Trailing period.',
+        'Trailing period',
         id='trailing_period',
     ),
     pytest.param(
-        f'Aa, {SAMPLE_STRING}, Zz{'.' * SAMPLE_INTEGER}',
-        f'Aa, {SAMPLE_STRING}, Zz',
+        'Trailing periods...',
+        'Trailing periods',
         id='trailing_periods',
     ),
     pytest.param(
@@ -146,8 +150,8 @@ def test_munge_oserror_errorcodes_handling(
         id='only_period',
     ),
     pytest.param(
-        f'aa, {SAMPLE_STRING}, Zz.',
-        f'Aa, {SAMPLE_STRING}, Zz',
+        'lowercase string which also ends up with a period.',
+        'Lowercase string which also ends up with a period',
         id='full_normalization',
     ),
 ])
@@ -167,37 +171,37 @@ def test_munge_oserror_strerror_handling(strerror: str | None, expected: str | N
         id='no_filenames',
     ),
     pytest.param(
-        f'1_{SAMPLE_FILENAME}',
-        f'2_{SAMPLE_FILENAME}',
-        f'1_{SAMPLE_FILENAME}',
-        f'2_{SAMPLE_FILENAME}',
+        SAMPLE_FILENAME_1,
+        SAMPLE_FILENAME_2,
+        SAMPLE_FILENAME_1,
+        SAMPLE_FILENAME_2,
         id='filenames_are_strings',
     ),
     pytest.param(
-        f'1_{SAMPLE_FILENAME}'.encode(),
-        f'2_{SAMPLE_FILENAME}'.encode(),
-        os.fsdecode(f'1_{SAMPLE_FILENAME}'.encode()),
-        os.fsdecode(f'2_{SAMPLE_FILENAME}'.encode()),
+        SAMPLE_FILENAME_1.encode(),
+        SAMPLE_FILENAME_2.encode(),
+        os.fsdecode(SAMPLE_FILENAME_1.encode()),
+        os.fsdecode(SAMPLE_FILENAME_2.encode()),
         id='filenames_are_bytestrings',
     ),
     pytest.param(
-        f'1_{SAMPLE_FILENAME}',
-        f'2_{SAMPLE_FILENAME}'.encode(),
-        f'1_{SAMPLE_FILENAME}',
-        os.fsdecode(f'2_{SAMPLE_FILENAME}'.encode()),
+        SAMPLE_FILENAME_1,
+        SAMPLE_FILENAME_2.encode(),
+        SAMPLE_FILENAME_1,
+        os.fsdecode(SAMPLE_FILENAME_2.encode()),
         id='filenames_are_str_and_bytes',
     ),
     pytest.param(
-        f'1_{SAMPLE_FILENAME}'.encode(),
-        f'2_{SAMPLE_FILENAME}',
-        os.fsdecode(f'1_{SAMPLE_FILENAME}'.encode()),
-        f'2_{SAMPLE_FILENAME}',
+        SAMPLE_FILENAME_1.encode(),
+        SAMPLE_FILENAME_2,
+        os.fsdecode(SAMPLE_FILENAME_1.encode()),
+        SAMPLE_FILENAME_2,
         id='filenames_are_bytes_and_str',
     ),
     pytest.param(
-        SAMPLE_FILENAME,
+        SAMPLE_FILENAME_1,
         None,
-        SAMPLE_FILENAME,
+        SAMPLE_FILENAME_1,
         None,
         id='only_first_filename',
     ),
@@ -228,7 +232,7 @@ def test_munge_oserror_return_contract() -> None:
 
 @pytest.mark.parametrize(('exception', 'expected'), [
     pytest.param(
-        OSError(SAMPLE_STRING),
+        OSError(SAMPLE_STRERROR),
         {
             'errcodes': None,
             'strerror': None,
@@ -240,16 +244,16 @@ def test_munge_oserror_return_contract() -> None:
     pytest.param(
         OSError(
             errno_module.ENOENT,
-            SAMPLE_STRING,
-            f'1_{SAMPLE_FILENAME}',
+            SAMPLE_STRERROR,
+            SAMPLE_FILENAME_1,
             None,
-            f'2_{SAMPLE_FILENAME}',
+            SAMPLE_FILENAME_2,
         ),
         {
             'errcodes': errno_module.errorcode[errno_module.ENOENT],
-            'strerror': SAMPLE_STRING,
-            'filename1': f'1_{SAMPLE_FILENAME}',
-            'filename2': f'2_{SAMPLE_FILENAME}',
+            'strerror': SAMPLE_STRERROR.rstrip('.'),
+            'filename1': SAMPLE_FILENAME_1,
+            'filename2': SAMPLE_FILENAME_2,
         },
         id='both_filenames',
     ),
@@ -260,16 +264,16 @@ def test_munge_oserror_real_oserror_contract(exception: OSError, expected: dict[
     assert munge_oserror(exception) == expected
 
 
-@pytest.mark.skipif(sys.platform != 'win32', reason='`win32` only test')
+@pytest.mark.skipif(sys.platform != 'win32', reason=REQUIRES_WIN32)
 # pylint: disable-next=unused-variable
 def test_munge_oserror_real_winerror() -> None:
     """Test `munge_oserror()` with a real `winerror`."""
     winerror = errno_module.ENOENT  # Used because its value is the same for both `errno` and `winerror`.
     # An `errno` value of 0 is used below because it will be overwritten by the `winerror` value anyway.
-    exc = OSError(0, SAMPLE_STRING, f'1_{SAMPLE_FILENAME}', winerror, f'2_{SAMPLE_FILENAME}')
+    exc = OSError(0, SAMPLE_STRERROR, SAMPLE_FILENAME_1, winerror, SAMPLE_FILENAME_2)
     assert munge_oserror(exc) == {
         'errcodes': f'{errno_module.errorcode[winerror]}/WinError{winerror}',
-        'strerror': SAMPLE_STRING,
-        'filename1': f'1_{SAMPLE_FILENAME}',
-        'filename2': f'2_{SAMPLE_FILENAME}',
+        'strerror': SAMPLE_STRERROR.rstrip('.'),
+        'filename1': SAMPLE_FILENAME_1,
+        'filename2': SAMPLE_FILENAME_2,
     }

@@ -6,20 +6,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from typing import Any
 
-__all__: list[str] = [
-    'REQUIRES_WIN32',
-    'SAMPLE_FILENAME',
-    'SAMPLE_FLOAT',
-    'SAMPLE_INTEGER',
-    'SAMPLE_STRING',
-    'CallableSpy',
-]
 
-SAMPLE_FILENAME = 'sample_filename_stem.suffix'
-SAMPLE_FLOAT = 137.036
-SAMPLE_INTEGER = 42
-SAMPLE_STRING = 'A sample test string'
-
+# pylint: disable-next=unused-variable
 REQUIRES_WIN32 = f'Requires the win32 platform (running on {sys.platform})'
 
 
