@@ -602,12 +602,14 @@ def format_message(
 
     If both *heading* and *message* are non-empty (and not only contain
     whitespace), the *message* starts on the next line right after the
-    *heading*. Blank lines within *message* are preserved.
+    *heading*.
 
-    The *message* may span multiple lines. Each line is indented using
-    *indentation* (a single space by default). Any trailing whitespace
-    is removed from each line, while leading whitespace is preserved,
-    which allows for custom indentation and spacing.
+    The *message* may span multiple lines, and each non-blank line is
+    indented using *indentation* (a single space by default). Trailing
+    whitespace is then removed from each line, while leading whitespace
+    is preserved, which allows for custom indentation and spacing. For
+    blank lines, trailing ones are removed but leading and internal ones
+    are preserved.
 
     An empty string is returned when both *heading* and *message* are
     empty or whitespace-only.
@@ -616,7 +618,7 @@ def format_message(
     if heading and not heading.isspace():
         output.append(re.sub(r'(?<=\S)(\s+)(?=\S)', ' ', heading.rstrip()))
     if message and not message.isspace():
-        stripped_lines = [line.rstrip() for line in message.splitlines()]
+        stripped_lines = [line.rstrip() for line in message.strip().splitlines()]
         output.append(indent('\n'.join(stripped_lines), indentation))
     return '\n'.join(output)
 

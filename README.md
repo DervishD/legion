@@ -128,9 +128,9 @@ Since this is many, it's *legion*. This package (currently, a single module) con
 
     The *heading* is normalized: trailing whitespace is stripped and any internal whitespace sequence is collapsed to a single space; leading whitespace is preserved.
 
-    If both *heading* and *message* are non-empty (and not only contain whitespace), the *message* starts on the next line right after the *heading*. Blank lines within *message* are preserved.
+    If both *heading* and *message* are non-empty (and not only contain whitespace), the *message* starts on the next line right after the *heading*.
 
-    The *message* may span multiple lines. Each line is indented using *indentation* (a single space by default). Any trailing whitespace is removed from each line, while leading whitespace is preserved, which allows for custom indentation and spacing.
+    The *message* may span multiple lines, and each non-blank line is indented using *indentation* (a single space by default). Trailing whitespace is then removed from each line, while leading whitespace is preserved, which allows for custom indentation and spacing. For blank lines, trailing ones are removed but leading and internal ones are preserved.
 
     An empty string is returned when both *heading* and *message* are empty or whitespace-only.
 - `format_oserror(`\
