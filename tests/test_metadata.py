@@ -61,11 +61,10 @@ def test_version_matches_pypa_spec() -> None:
 def test_project_root() -> None:
     """Test the project root for the program is coherent."""
     assert PROJECT_METADATA is not None
-    assert Path(__file__).parent.parent == PROJECT_METADATA['project_root']
-
+    assert Path(__file__).parent.parent.samefile(PROJECT_METADATA['project_root'])
 
 # pylint: disable-next=unused-variable
 def test_program_name_matches_metadata() -> None:
-    """Test the hardcorded program name is what it should be."""
+    """Test the hardcoded program name is what it should be."""
     assert PROJECT_METADATA is not None
     assert PROJECT_METADATA['project']['name'] == PROGRAM_NAME
