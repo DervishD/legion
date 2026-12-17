@@ -19,9 +19,10 @@ def test_timestamp(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setitem(timestamp.__globals__, 'strftime', strftime_spy)
 
-    timestamp()
-    timestamp(format_string)
+    assert timestamp() == time_string
+    assert timestamp(format_string) == time_string
 
-    assert strftime_spy.called
-    assert strftime_spy.call_count == 2  # ruff: ignore[PLR2004]
-    assert strftime_spy.calls == [(time_string, ('%Y%m%d_%H%M%S',), {}),(time_string, (format_string,), {})]
+    assert strftime_spy.calls == [
+        (time_string, ('%Y%m%d_%H%M%S',), {}),
+        (time_string, (format_string,), {}),
+    ]
