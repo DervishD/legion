@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 
 from legion import timestamp
 
-from .helpers import CallableSpy
+from .helpers import CallableSpy, stub_returning
 
 if TYPE_CHECKING:
     import pytest
@@ -15,10 +15,7 @@ def test_timestamp(monkeypatch: pytest.MonkeyPatch) -> None:
     format_string = 'Example timestamp template, will be ignored'
     time_string = '2084-07-07 06:54:54.9'  # TMA-1
 
-    def mock_strftime(_: str) -> str:
-        return time_string
-
-    strftime_spy = CallableSpy(mock_strftime)
+    strftime_spy = CallableSpy(stub_returning(time_string))
 
     monkeypatch.setitem(timestamp.__globals__, 'strftime', strftime_spy)
 

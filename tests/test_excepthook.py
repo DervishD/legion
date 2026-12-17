@@ -3,7 +3,6 @@ import linecache
 import sys
 import traceback
 from traceback import FrameSummary, StackSummary
-from typing import TYPE_CHECKING
 
 import pytest
 
@@ -16,10 +15,7 @@ from legion import (
     excepthook,
 )
 
-from .helpers import CallableSpy
-
-if TYPE_CHECKING:
-    from types import TracebackType
+from .helpers import CallableSpy, stub_returning
 
 
 @pytest.mark.parametrize(('code', 'expected'), [
@@ -110,7 +106,7 @@ def test_keyboard_interrupt_handling(
     exception_type: type[KeyboardInterrupt],
 ) -> None:
     """Test `KeyboardInterrupt` handling."""
-    original_excepthook_spy = CallableSpy(lambda *_: None)
+    original_excepthook_spy = CallableSpy(stub_returning(None))
     monkeypatch.setattr(sys, '__excepthook__', original_excepthook_spy)
     exception = exception_type()
 
@@ -167,10 +163,7 @@ def test__munge_exception_args_oserror(monkeypatch: pytest.MonkeyPatch) -> None:
     k2 = 'Another key'
     v2 = None
 
-    def mock_munge_oserror(_: OSError) -> dict[str, str | None]:
-        return {k1: v1, k2: v2}
-
-    munge_oserror_spy = CallableSpy(mock_munge_oserror)
+    munge_oserror_spy = CallableSpy(stub_returning({k1: v1, k2: v2}))
     monkeypatch.setattr('legion.munge_oserror', munge_oserror_spy)
 
     exception = FileNotFoundError()
@@ -232,9 +225,7 @@ def test__munge_exception_traceback(
     expected: list[tuple[str, str, str, str]],
 ) -> None:
     """Test `_munge_exception_traceback()`."""
-    def mock_extract_tb (_: TracebackType) -> StackSummary:
-        return StackSummary.from_list(frames)
-    monkeypatch.setattr(traceback, 'extract_tb', mock_extract_tb)
+    monkeypatch.setattr(traceback, 'extract_tb', stub_returning(StackSummary.from_list(frames)))
     assert _munge_exception_traceback(Exception()) == expected
 
 
@@ -259,16 +250,17 @@ def test__munge_exception_traceback(
 # pylint: disable-next=unused-variable
 def test__munge_exception_traceback_linecache(monkeypatch: pytest.MonkeyPatch, lines: list[str], expected: str) -> None:
     """Test `_munge_exception_traceback()` `linecache` handling."""
-    def mock_extract_tb (_: TracebackType) -> StackSummary:
-        return StackSummary.from_list([FrameSummary('example_file.py', 2, 'example_func', end_lineno=4, line='_code_')])
-    monkeypatch.setattr(traceback, 'extract_tb', mock_extract_tb)
+    filename = 'an_example_filename.py'
+    func_name = 'a_function_name'
+    lineno = 2
+    stack_summary = StackSummary.from_list([FrameSummary(filename, lineno, func_name, end_lineno=4, line='_code_')])
 
-    def mock_getlines(filename: str, *_: object) -> list[str]:
-        assert filename == 'example_file.py'
-        return lines
-    monkeypatch.setattr('linecache.getlines', mock_getlines)
+    monkeypatch.setattr(traceback, 'extract_tb', stub_returning(stack_summary))
+    getlines_spy = CallableSpy(stub_returning(lines))
+    monkeypatch.setattr('linecache.getlines', getlines_spy)
 
-    assert _munge_exception_traceback(Exception()) == [('example_file.py', '2', 'example_func', expected)]
+    assert _munge_exception_traceback(Exception()) == [(filename, str(lineno), func_name, expected)]
+    assert [args[0] for _, args, _ in getlines_spy.calls] == [filename]
 
 
 @pytest.mark.parametrize(('marker', 'excmsg', 'expected'), [
@@ -343,9 +335,8 @@ def test__format_exception_header(marker: str, excmsg: str, expected: str) -> No
 # pylint: disable-next=unused-variable
 def test__format_exception_args(monkeypatch: pytest.MonkeyPatch, args: list[tuple[str, object]], expected: str) -> None:
     """Test `_format_exception()` exception arguments handling."""
-    def mock_munge_exception_args(*_: object) -> list[tuple[str, object]]:
-        return [(label, repr(value)) for (label, value) in args]
-    monkeypatch.setattr('legion._munge_exception_args', mock_munge_exception_args)
+    munged_args = [(label, repr(value)) for (label, value) in args]
+    monkeypatch.setattr('legion._munge_exception_args', stub_returning(munged_args))
 
     result = _format_exception(Exception(), '')
 
@@ -410,9 +401,7 @@ def test__format_exception_traceback(
     expected:str,
 ) -> None:
     """Test `_format_exception()` exception traceback handling."""
-    def mock_munge_exception_traceback(*_: object) -> list[tuple[str, str, str, str]]:
-        return frames
-    monkeypatch.setattr('legion._munge_exception_traceback', mock_munge_exception_traceback)
+    monkeypatch.setattr('legion._munge_exception_traceback', stub_returning(frames))
 
     result = _format_exception(Exception(), '')
 

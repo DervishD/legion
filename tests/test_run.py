@@ -6,7 +6,7 @@ import pytest
 
 from legion import run
 
-from .helpers import CallableSpy
+from .helpers import CallableSpy, stub_returning
 
 
 @pytest.mark.parametrize(('platform', 'input_kwargs', 'expected_kwargs'), [
@@ -96,9 +96,9 @@ def test_run(
     expected_kwargs: dict[str, object])-> None:
     """Test `run()` handling of input arguments."""
     retval: subprocess.CompletedProcess[str] = subprocess.CompletedProcess('', 0)
-    def mock_subprocess_run(*_a: object, **_kw: object) -> subprocess.CompletedProcess[str]:
-        return retval
-    subprocess_run_spy = CallableSpy(mock_subprocess_run)
+
+    subprocess_run_spy = CallableSpy(stub_returning(retval))
+
     monkeypatch.setattr(subprocess, 'run', subprocess_run_spy)
     monkeypatch.setattr(sys, 'platform', platform)
 

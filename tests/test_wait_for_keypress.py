@@ -2,7 +2,6 @@
 import io
 import sys
 from types import SimpleNamespace
-from typing import cast, TYPE_CHECKING
 
 import pytest
 
@@ -16,9 +15,6 @@ if sys.platform == 'win32':
     )
 
 from .helpers import CallableSpy, REQUIRES_WIN32, stub_returning
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
 
 
 @pytest.mark.parametrize(('has_attached_console', 'is_attached_console_transient', 'expected'), [
@@ -97,14 +93,14 @@ def test_prompt(monkeypatch: pytest.MonkeyPatch, prompt: str | None, expected: s
 
     It should be already flushed when the key is awaited.
     """
-    mock_stdout = io.BytesIO()
+    mock_stdout_buffer = io.BytesIO()
     shown_prompt: list[str] = []
 
     def mock_getch() -> bytes:
-        shown_prompt.append(mock_stdout.getvalue().decode())
+        shown_prompt.append(mock_stdout_buffer.getvalue().decode())
         return b''
 
-    monkeypatch.setattr(sys, 'stdout', io.TextIOWrapper(mock_stdout, encoding='utf-8', newline=''))
+    monkeypatch.setattr(sys, 'stdout', io.TextIOWrapper(mock_stdout_buffer, encoding='utf-8', newline=''))
     monkeypatch.setitem(wait_for_keypress.__globals__, 'getch', mock_getch)
     monkeypatch.setitem(wait_for_keypress.__globals__, '_has_attached_console', stub_returning(value=True))
     monkeypatch.setitem(wait_for_keypress.__globals__, '_is_attached_console_transient', stub_returning(value=True))
@@ -269,8 +265,8 @@ def test__has_attached_console(monkeypatch: pytest.MonkeyPatch, console_mode_res
     """Test `_has_attached_console()` helper."""
     stdout_descriptor = 1234
     operating_system_handle = 5678
-    get_osfhandle_spy = CallableSpy(cast('Callable[[int], int]', stub_returning(operating_system_handle)))
-    get_console_mode_spy = CallableSpy(cast('Callable[[int, int], int]', stub_returning(console_mode_result)))
+    get_osfhandle_spy = CallableSpy(stub_returning(operating_system_handle))
+    get_console_mode_spy = CallableSpy(stub_returning(console_mode_result))
 
     monkeypatch.setattr(sys, 'stdout', SimpleNamespace(fileno=stub_returning(stdout_descriptor)))
     monkeypatch.setattr('legion.get_osfhandle', get_osfhandle_spy)

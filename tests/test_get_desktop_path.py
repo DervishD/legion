@@ -6,6 +6,8 @@ from typing import Self, TYPE_CHECKING
 
 from legion import get_desktop_path, windll
 
+from .helpers import stub_returning
+
 if TYPE_CHECKING:
     import pytest
 
@@ -18,7 +20,7 @@ def test_get_desktop_path_win32(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(get_desktop_path.__globals__, 'Path', PureWindowsPath)
 
     lpwstr_desktop_path = LPWSTR(str(desktop_path))
-    monkeypatch.setitem(get_desktop_path.__globals__, 'LPWSTR', lambda: lpwstr_desktop_path)
+    monkeypatch.setitem(get_desktop_path.__globals__, 'LPWSTR', stub_returning(lpwstr_desktop_path))
     def noop (*_: object) -> int:
         return 0
     monkeypatch.setattr(windll.shell32, 'SHGetKnownFolderPath', noop)

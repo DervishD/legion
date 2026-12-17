@@ -6,7 +6,7 @@ import pytest
 
 from legion import format_oserror
 
-from .helpers import CallableSpy
+from .helpers import CallableSpy, stub_returning
 
 SAMPLE_ERRCODES = 'AN_ERRNO_CONSTANT/A_WinError'
 SAMPLE_STRERROR = 'An strerror message from the operating system.'
@@ -122,9 +122,7 @@ def test_format_oserror(
     exc: OSError, expected: str,
 ) -> None:
     """Test `format_oserror()` output."""
-    def mock_munge_oserror(*_: object) -> dict[str, str | None]:
-        return munged
-    monkeypatch.setattr('legion.munge_oserror', mock_munge_oserror)
+    monkeypatch.setattr('legion.munge_oserror', stub_returning(munged))
 
     assert format_oserror(SAMPLE_CONTEXT, exc) == expected
 
@@ -135,10 +133,10 @@ def test_format_oserror_calls_munge_oserror_once(monkeypatch: pytest.MonkeyPatch
 
     The call must happen with the same exception.
     """
-    def mock_munge_oserror(_: OSError) -> dict[str, str | None]:
-        return {'errcodes': None, 'strerror': None, 'filename1': None, 'filename2': None}
     exc = OSError()
-    munge_oserror_spy = CallableSpy(mock_munge_oserror)
+    result = {'errcodes': None, 'strerror': None, 'filename1': None, 'filename2': None}
+
+    munge_oserror_spy = CallableSpy(stub_returning(result))
     monkeypatch.setattr('legion.munge_oserror', munge_oserror_spy)
 
     format_oserror(SAMPLE_CONTEXT, exc)
