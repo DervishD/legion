@@ -3,5 +3,5 @@
 # pylint: disable=unused-variable
 PROGRAM_NAME = 'legion'
 VERSION = '3.0.6.post0'
-BUILD = '3.0.6.post53+development.aa21fc7.dirty'
+BUILD = '3.0.6.post54+development.ad2429f.dirty'
 REPOSITORY = 'https://github.com/DervishD/legion'

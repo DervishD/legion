@@ -417,7 +417,7 @@ def test_whitespace_honoring(
         id='trailing_inner_lines',
     ),
     pytest.param(
-        'Next line is whitespace-only\n   \nPrevious line is whitespace-only',
+        'Next line is whitespace-only\n  \t   \nPrevious line is whitespace-only',
         ['Next line is whitespace-only', '', 'Previous line is whitespace-only'],
         id='whitespace_only_line',
     ),
