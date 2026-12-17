@@ -618,7 +618,7 @@ def format_message(
     if heading and not heading.isspace():
         output.append(re.sub(r'(?<=\S)(\s+)(?=\S)', ' ', heading.rstrip()))
     if message and not message.isspace():
-        stripped_lines = [line.rstrip() for line in message.strip().splitlines()]
+        stripped_lines = [line.rstrip() for line in message.rstrip().splitlines()]
         output.append(indent('\n'.join(stripped_lines), indentation))
     return '\n'.join(output)
 
