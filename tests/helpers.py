@@ -47,7 +47,7 @@ class CallableSpy[**P, R]:
         return return_value
 
 
-# pylint: disable-next=unused-variable,
+# pylint: disable-next=unused-variable
 def stub_returning[R](value: R) -> Callable[..., R]:
     """Create a stub that always yields *value*.
 
