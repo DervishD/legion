@@ -6,12 +6,11 @@ import pytest
 
 from legion import run
 
-from .helpers import CallableSpy, stub_returning
+from .helpers import CallableSpy, REQUIRES_WIN32, stub_returning
 
 
-@pytest.mark.parametrize(('platform', 'input_kwargs', 'expected_kwargs'), [
+@pytest.mark.parametrize(('kwargs', 'expected'), [
     pytest.param(
-        'any',
         {},
         {
             'capture_output': True,
@@ -22,7 +21,6 @@ from .helpers import CallableSpy, stub_returning
         id='baseline',
     ),
     pytest.param(
-        'any',
         {'capture_output': False},
         {
             'capture_output': False,
@@ -31,7 +29,6 @@ from .helpers import CallableSpy, stub_returning
         id='capture_output_modified',
     ),
     pytest.param(
-        'any',
         {'check': True},
         {
             'capture_output': True,
@@ -42,7 +39,6 @@ from .helpers import CallableSpy, stub_returning
         id='check_modified',
     ),
     pytest.param(
-        'any',
         {'text': False},
         {
             'capture_output': True,
@@ -53,7 +49,6 @@ from .helpers import CallableSpy, stub_returning
         id='text_modified',
     ),
     pytest.param(
-        'any',
         {'errors': 'strict'},
         {
             'capture_output': True,
@@ -63,48 +58,56 @@ from .helpers import CallableSpy, stub_returning
         },
         id='errors_modified',
     ),
-    pytest.param(
-        'win32',
-        {},
-        {
-            'capture_output': True,
-            'check': False,
-            'text': True,
-            'errors': 'replace',
-            'creationflags': subprocess.CREATE_NO_WINDOW,
-        },
-        id='win32_baseline',
-    ),
-    pytest.param(
-        'win32',
-        {'creationflags': 42},
-        {
-            'capture_output': True,
-            'check': False,
-            'text': True,
-            'errors': 'replace',
-            'creationflags': 42,
-        },
-        id='win32_creationflags_modified',
-    ),
 ])
 # pylint: disable-next=unused-variable
-def test_run(
-    monkeypatch: pytest.MonkeyPatch,
-    platform: str,
-    input_kwargs: dict[str, object],
-    expected_kwargs: dict[str, object])-> None:
+def test_run( monkeypatch: pytest.MonkeyPatch, kwargs: dict[str, object], expected: dict[str, object])-> None:
     """Test `run()` handling of input arguments."""
+    command = ('example_command', 'example_argument')
     retval: subprocess.CompletedProcess[str] = subprocess.CompletedProcess('', 0)
-
     subprocess_run_spy = CallableSpy(stub_returning(retval))
 
     monkeypatch.setattr(subprocess, 'run', subprocess_run_spy)
-    monkeypatch.setattr(sys, 'platform', platform)
+    monkeypatch.setattr(sys, 'platform', 'example_platform')
 
+    assert run(command, **kwargs) is retval
+    assert subprocess_run_spy.calls == [(retval, (command,), expected)]
+
+
+@pytest.mark.skipif(sys.platform != 'win32', reason=REQUIRES_WIN32)
+# pylint: disable-next=unused-variable
+def test_run_win32_baseline(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Test `run()` hides the console window by default on win32."""
     command = ('example_command', 'example_argument')
-    run(command, **input_kwargs)
+    retval: subprocess.CompletedProcess[str] = subprocess.CompletedProcess('', 0)
+    subprocess_run_spy = CallableSpy(stub_returning(retval))
 
-    assert subprocess_run_spy.called
-    assert subprocess_run_spy.call_count == 1
-    assert subprocess_run_spy.calls[0] == (retval, (command,), expected_kwargs)
+    monkeypatch.setattr(subprocess, 'run', subprocess_run_spy)
+
+    assert run(command) is retval
+    assert subprocess_run_spy.calls == [(retval, (command,), {
+        'capture_output': True,
+        'check': False,
+        'text': True,
+        'errors': 'replace',
+        'creationflags': subprocess.CREATE_NO_WINDOW,
+    })]
+
+
+@pytest.mark.skipif(sys.platform != 'win32', reason=REQUIRES_WIN32)
+# pylint: disable-next=unused-variable
+def test_run_win32_creationflags_modified(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Test `run()` respects explicit `creationflags` on win32."""
+    command = ('example_command', 'example_argument')
+    retval: subprocess.CompletedProcess[str] = subprocess.CompletedProcess('', 0)
+    subprocess_run_spy = CallableSpy(stub_returning(retval))
+
+    monkeypatch.setattr(subprocess, 'run', subprocess_run_spy)
+
+    assert run(command, creationflags=42) is retval
+    assert subprocess_run_spy.calls == [(retval, (command,), {
+        'capture_output': True,
+        'check': False,
+        'text': True,
+        'errors': 'replace',
+        'creationflags': 42,
+    })]
