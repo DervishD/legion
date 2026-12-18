@@ -8,10 +8,6 @@ import pytest
 
 from legion import get_credentials
 
-S = 'section'
-K = 'key'
-V = 'value'
-
 
 @pytest.mark.parametrize(('contents', 'expected'), [
     pytest.param(
@@ -25,13 +21,41 @@ V = 'value'
         id='invalid_contents',
     ),
     pytest.param(
-        f'[{S}]\n{K}1 = "{V}1"\n{K}2 = "{V}2"',
-        {S: {f'{K}1': f'{V}1', f'{K}2': f'{V}2'}},
+        '[single_section]\n'
+        '   a_key = "a value"\n'
+        '   another_key = "another value"',
+        {
+            'single_section': {
+                'a_key': 'a value',
+                'another_key': 'another value',
+            },
+        },
         id='single_section',
     ),
     pytest.param(
-        f'[{S}1]\n{K}11 = "{V}11"\n{K}12 = "{V}12"\n[{S}2]\n{K}21 = "{V}21"\n{K}22 = "{V}22"',
-        {f'{S}1': {f'{K}11': f'{V}11', f'{K}12': f'{V}12'}, f'{S}2': {f'{K}21': f'{V}21', f'{K}22': f'{V}22'}},
+        '[first_section]\n'
+        '   a_key = "a value"\n'
+        '   another_key = "another value"\n'
+        '[second_section]\n'
+        '   a_new_key = "a new value"\n'
+        '   another_new_key = "another new value"\n'
+        '[third_section]\n'
+        '   an_extra_key = "an extra value"\n'
+        '   another_extra_key = "another extra value"\n',
+        {
+            'first_section': {
+                'a_key': 'a value',
+                'another_key': 'another value',
+            },
+            'second_section': {
+                'a_new_key': 'a new value',
+                'another_new_key': 'another new value',
+            },
+            'third_section': {
+                'an_extra_key': 'an extra value',
+                'another_extra_key': 'another extra value',
+            },
+        },
         id='multiple_sections',
     ),
 ])
@@ -39,13 +63,13 @@ V = 'value'
 def test_get_credentials_returns_parsed_toml(
     tmp_path: Path,
     contents: str,
-    expected: dict[str, Any],
+    expected: dict[str, Any] | None,
 ) -> None:
     """Test contents processing."""
-    creds_file = tmp_path / 'example_credentials.toml'
-    creds_file.write_text(contents, encoding='utf-8')
+    credentials_file = tmp_path / 'example_credentials.toml'
+    credentials_file.write_text(contents, encoding='utf-8')
 
-    result = get_credentials(creds_file)
+    result = get_credentials(credentials_file)
 
     assert result == expected
 
@@ -57,6 +81,18 @@ def test_get_credentials_oserror(tmp_path: Path) -> None:
     result = get_credentials(credentials_path)
 
     assert not credentials_path.is_file()
+    assert result is None
+
+
+# pylint: disable-next=unused-variable
+def test_get_credentials_invalid_utf8(tmp_path: Path) -> None:
+    """Test that `None` is returned if the file is not valid UTF-8."""
+    credentials_path = tmp_path / 'example_credentials_invalid_utf8.toml'
+    credentials_path.write_bytes(b'[section]\na_key = "' + b'\xff\xfe' + b'"\n')
+
+    result = get_credentials(credentials_path)
+
+    assert credentials_path.is_file()
     assert result is None
 
 
