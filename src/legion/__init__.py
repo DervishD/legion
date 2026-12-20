@@ -1111,8 +1111,11 @@ def _get_version_metadata(changelog_path: Path | None = None) -> dict[str, str] 
     Optionally, if *changelog_path* is provided, and it points to a file
     which exists and can be read, release information is retrieved from
     its contents, from the **FIRST** level two heading, if any. If that
-    heading contains anything that matches a release version number, as
-    defined by `PyPA` above, it is stored on the returned metadata.
+    heading contains a **bracketed** release version number, as defined
+    by `PyPA` above, optionally preceded by `v` or `V`, it is stored on
+    the returned metadata, without the brackets nor the `v`/`V`. If the
+    heading contains several bracketed release version numbers, only the
+    first one is considered.
 
     `None` is returned if no version metadata can be found, e.g. if the
     current working directory is not a repository, or it has no tags.
@@ -1126,7 +1129,7 @@ def _get_version_metadata(changelog_path: Path | None = None) -> dict[str, str] 
             for line in changelog_path.read_text(encoding='utf-8').splitlines():
                 if not line.startswith('## '):
                     continue
-                if match := re.search(r'(?P<release>(?:0|[1-9][0-9]*+)(?:\.(?:0|[1-9][0-9]*+))*)', line):
+                if match := re.search(r'\[[vV]?(?P<release>(?:0|[1-9][0-9]*+)(?:\.(?:0|[1-9][0-9]*+))*)\]', line):
                     value = match.group('release')
                     release = value
                 break
