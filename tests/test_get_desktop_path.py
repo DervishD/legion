@@ -9,7 +9,7 @@ from typing_extensions import Sentinel
 
 from legion import get_desktop_path
 
-from .helpers import CallableSpy, REQUIRES_WIN32, stub_returning
+from .helpers import CallableSpy, REQUIRES_WIN32, stub_raising, stub_returning
 
 
 @pytest.mark.parametrize(('path_text', 'expected'), [
@@ -80,13 +80,10 @@ def test_get_desktop_path_win32_releases_memory_when_shell_call_raises(
     byref_sentinel = Sentinel('byref_sentinel')
     co_task_mem_free_spy = CallableSpy(stub_returning(0))
 
-    def failing_known_folder_path(*_args: object) -> int:
-        raise OSError(exc_message)
-
     monkeypatch.setattr('legion.LPWSTR', stub_returning(path_output))
     monkeypatch.setattr('legion.byref', stub_returning(byref_sentinel))
     monkeypatch.setattr('legion.windll.ole32.CLSIDFromString', stub_returning(0))
-    monkeypatch.setattr('legion.windll.shell32.SHGetKnownFolderPath', failing_known_folder_path)
+    monkeypatch.setattr('legion.windll.shell32.SHGetKnownFolderPath', stub_raising(OSError(exc_message)))
     monkeypatch.setattr('legion.windll.ole32.CoTaskMemFree', co_task_mem_free_spy)
 
     with pytest.raises(OSError, match=exc_message):

@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from typing import Any
+    from typing import Any, NoReturn
 
 
 # pylint: disable-next=unused-variable
@@ -57,3 +57,15 @@ def stub_returning[R](value: R) -> Callable[..., R]:
         return value
 
     return _constant
+
+
+# pylint: disable-next=unused-variable
+def stub_raising(exception: type[BaseException] | BaseException) -> Callable[..., NoReturn]:
+    """Create a stub that always raises *exception*.
+
+    The returned stub admits but ignores `*args` and `**kwargs`.
+    """
+    def _raise(*_args: object, **_kwargs: object) -> NoReturn:
+        raise exception
+
+    return _raise
