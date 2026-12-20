@@ -1122,7 +1122,7 @@ def _get_version_metadata(changelog_path: Path | None = None) -> dict[str, str] 
     """
     release = ''
     if changelog_path is not None:
-        with contextlib.suppress(FileNotFoundError, PermissionError):
+        with contextlib.suppress(UnicodeDecodeError, FileNotFoundError, PermissionError):
             for line in changelog_path.read_text(encoding='utf-8').splitlines():
                 if not line.startswith('## '):
                     continue
