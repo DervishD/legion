@@ -1078,7 +1078,10 @@ def _git_repository_root() -> Path | None:
     fully resolved path of the repository root if the command succeeds,
     or `None` otherwise.
     """
-    result = run(['git', 'rev-parse', '--show-toplevel'], cwd=Path.cwd(), encoding='utf-8')
+    try:
+        result = run(['git', 'rev-parse', '--show-toplevel'], cwd=Path.cwd(), encoding='utf-8')
+    except FileNotFoundError:
+        return None
     return None if result.returncode else Path(result.stdout.strip()).resolve()
 
 
@@ -1136,7 +1139,11 @@ def _get_version_metadata(changelog_path: Path | None = None) -> dict[str, str] 
 
     detached_head_marker = 'detached'
 
-    if (result := run(['git', 'describe', '--long', '--dirty'])).returncode:
+    try:
+        result = run(['git', 'describe', '--long', '--dirty'])
+    except FileNotFoundError:
+        return None
+    if result.returncode:
         return None
 
     components = result.stdout.strip().split('-')
