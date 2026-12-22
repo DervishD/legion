@@ -76,7 +76,7 @@ Since this is many, it's *legion*. This package (currently, a single module) con
             - No timestamps are included in the messages.
             - Messages with a severity of exactly `logging.INFO` go to the standard output stream.
             - Messages with a severity of `logging.WARNING` or higher go to the standard error stream.
-        - If boths file paths are `None` (or empty), **and** *console* is `False`, then **NO LOGGING OUTPUT IS PRODUCED AT ALL**.
+        - If both file paths are `None` (or empty), **and** *console* is `False`, then **NO LOGGING OUTPUT IS PRODUCED AT ALL**.
 
         The default record formats can be overridden with:
         - *full_log_format*: format for the *full_log_output* file.

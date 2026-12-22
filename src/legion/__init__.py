@@ -204,7 +204,7 @@ class LegionLogger(logging.Logger):
                 the standard output stream.
             - Messages with a severity of `logging.WARNING` or higher go
                 to the standard error stream.
-        - If boths file paths are `None` (or empty), **and** *console*
+        - If both file paths are `None` (or empty), **and** *console*
             is `False`, then **NO LOGGING OUTPUT IS PRODUCED AT ALL**.
 
         The default record formats can be overridden with:
