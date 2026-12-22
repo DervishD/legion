@@ -720,6 +720,9 @@ class _APIDocsCollector(ast.NodeVisitor):
 
     def visit_ImportFrom(self, node: ast.ImportFrom) -> None:  # pylint: disable=invalid-name
         """Visit Import node."""
+        if node.level:
+            return
+
         for alias in node.names:
             self._import_mapping[alias.asname or alias.name] = f'{node.module}.{alias.name}'
 
