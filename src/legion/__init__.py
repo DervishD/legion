@@ -736,7 +736,7 @@ class _APIDocsCollector(ast.NodeVisitor):
         self.generic_visit(node)
         self._current_class_docrecord = None
 
-    def visit_FunctionDef(self, node: ast.FunctionDef) -> None:  # pylint: disable=invalid-name
+    def visit_FunctionDef(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> None:  # pylint: disable=invalid-name
         """Visit FunctionDef node."""
         class_docrecord = self._current_class_docrecord
         if node.name.startswith('_') or (node.name not in __all__ and class_docrecord is None):
@@ -749,6 +749,7 @@ class _APIDocsCollector(ast.NodeVisitor):
                 node.args.args.pop(0)
 
         function_docrecord = _FunctionDocRecord(
+            is_async=isinstance(node, ast.AsyncFunctionDef),
             name=node.name,
             arguments=self._digest_arguments(node.args),
             return_annotation=self._qualify_names(node.returns),
@@ -759,6 +760,8 @@ class _APIDocsCollector(ast.NodeVisitor):
             self._function_docrecords.append(function_docrecord)
         else:
             class_docrecord.methods.append(function_docrecord)
+
+    visit_AsyncFunctionDef = visit_FunctionDef  # ruff: ignore[N815]
 
     def get_collected_docs(self) -> str:
         """Get the docs retrieved so far."""
@@ -833,6 +836,7 @@ class _APIDocsCollector(ast.NodeVisitor):
 @dataclass
 class _FunctionDocRecord:
     """Function documentation record."""  # ruff: ignore[D204]
+    is_async: bool
     name: str
     docstring: str
     arguments: list[tuple[str, str, str]]
@@ -849,7 +853,8 @@ class _FunctionDocRecord:
         arguments_fragment = f'`\\\n{',`\\\n'.join(argument_subfragments)}`\\\n`' if argument_subfragments else ''
         return_annotation_fragment = f' -> {self.return_annotation}' if self.return_annotation else ''
 
-        signature_fragment = f'`{self.name}({arguments_fragment}){return_annotation_fragment}`\\\n'
+        async_marker = 'async ' if self.is_async else ''
+        signature_fragment = f'`{async_marker}{self.name}({arguments_fragment}){return_annotation_fragment}`\\\n'
         docstring_fragment = _unwrap_markdown(self.docstring)
         return f'- {_indent_markdown(signature_fragment + docstring_fragment).lstrip()}\n'
 
