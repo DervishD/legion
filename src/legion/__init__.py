@@ -745,11 +745,10 @@ class _APIDocsCollector(ast.NodeVisitor):
             elif node.args.args and node.args.args[0].arg == 'self':
                 node.args.args.pop(0)
 
-        return_annotation = ast.unparse(node.returns) if node.returns is not None else ''
         function_docrecord = _FunctionDocRecord(
             name=node.name,
             arguments=self._digest_arguments(node.args),
-            return_annotation=self._qualify_names(return_annotation),
+            return_annotation=self._qualify_names(node.returns),
             docstring=ast.get_docstring(node) or '',
         )
 
@@ -814,16 +813,18 @@ class _APIDocsCollector(ast.NodeVisitor):
         """
         if argument is None:
             return '', '', ''
-        annotation = ast.unparse(argument.annotation) if argument.annotation is not None else ''
-        default_value = ast.unparse(default_value_expression) if default_value_expression is not None else ''
-        return argument.arg, self._qualify_names(annotation), self._qualify_names(default_value)
+        return argument.arg, self._qualify_names(argument.annotation), self._qualify_names(default_value_expression)
 
-    def _qualify_names(self, string: str) -> str:
-        """Replace all bare names with fully qualified names."""
-        if not self._import_mapping:
-            return string
-        pattern = rf'\b({'|'.join(re.escape(alias) for alias in self._import_mapping)})\b'
-        return re.sub(pattern, lambda match: self._import_mapping[match.group(1)], string)
+    def _qualify_names(self, expression: ast.expr | None) -> str:
+        """Unparse *expression* with all names fully qualified."""
+        if expression is None:
+            return ''
+
+        for node in ast.walk(expression):
+            if isinstance(node, ast.Name):
+                node.id = self._import_mapping.get(node.id, node.id)
+
+        return ast.unparse(expression)
 
 
 @dataclass
