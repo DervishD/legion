@@ -738,15 +738,14 @@ class _APIDocsCollector(ast.NodeVisitor):
 
     def visit_FunctionDef(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> None:  # pylint: disable=invalid-name
         """Visit FunctionDef node."""
-        class_docrecord = self._current_class_docrecord
-        if node.name.startswith('_') or (node.name not in __all__ and class_docrecord is None):
+        if node.name.startswith('_') or (node.name not in __all__ and self._current_class_docrecord is None):
             return
 
-        if class_docrecord is not None:
-            if node.args.posonlyargs and node.args.posonlyargs[0].arg == 'self':
-                node.args.posonlyargs.pop(0)
-            elif node.args.args and node.args.args[0].arg == 'self':
-                node.args.args.pop(0)
+        is_static_method = any(isinstance(d, ast.Name) and d.id == 'staticmethod' for d in node.decorator_list)
+        if self._current_class_docrecord is not None and not is_static_method:
+            positional_arguments = node.args.posonlyargs or node.args.args
+            if positional_arguments:
+                positional_arguments.pop(0)
 
         function_docrecord = _FunctionDocRecord(
             is_async=isinstance(node, ast.AsyncFunctionDef),
@@ -756,10 +755,10 @@ class _APIDocsCollector(ast.NodeVisitor):
             docstring=ast.get_docstring(node) or '',
         )
 
-        if class_docrecord is None:
+        if self._current_class_docrecord is None:
             self._function_docrecords.append(function_docrecord)
         else:
-            class_docrecord.methods.append(function_docrecord)
+            self._current_class_docrecord.methods.append(function_docrecord)
 
     visit_AsyncFunctionDef = visit_FunctionDef  # ruff: ignore[N815]
 
