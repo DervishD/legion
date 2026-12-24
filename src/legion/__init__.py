@@ -17,9 +17,11 @@ import ast
 import contextlib
 from copy import deepcopy
 from dataclasses import dataclass, field
+from enum import auto, IntEnum
 from errno import errorcode
 import functools
-from inspect import getsource
+from inspect import cleandoc, getsource
+from itertools import pairwise
 import linecache
 import logging
 from logging.config import dictConfig
@@ -186,9 +188,9 @@ class LegionLogger(logging.Logger):
         full_log_output: str | Path | None = None,
         main_log_output: str | Path | None = None,
         console: bool = True,
-        full_log_format: str = _LONG_FORMAT,
-        main_log_format: str = _SHORT_FORMAT,
-        console_format: str = _CONSOLE_FORMAT,
+        full_log_format: str = LONG_FORMAT,
+        main_log_format: str = SHORT_FORMAT,
+        console_format: str = CONSOLE_FORMAT,
     ) -> None:
         """Configure the logger.
 
@@ -749,7 +751,13 @@ class _APIDocsCollector(ast.NodeVisitor):
         if node.name not in __all__ or self._current_class_docrecord is not None:
             return
 
-        self._current_class_docrecord = _ClassDocRecord(node.name, ast.get_docstring(node) or '')
+        self._current_class_docrecord = _ClassDocRecord(
+            name=node.name,
+            type_parameters=[self._qualify_names(parameter) for parameter in node.type_params],
+            docstring=ast.get_docstring(node) or '',
+            attributes=self._collect_class_attributes(node),
+        )
+
         self._class_docrecords.append(self._current_class_docrecord)
         self.generic_visit(node)
         self._current_class_docrecord = None
@@ -759,15 +767,26 @@ class _APIDocsCollector(ast.NodeVisitor):
         if node.name.startswith('_') or (node.name not in __all__ and self._current_class_docrecord is None):
             return
 
-        is_static_method = any(isinstance(d, ast.Name) and d.id == 'staticmethod' for d in node.decorator_list)
-        if self._current_class_docrecord is not None and not is_static_method:
+        decorators = {ast.unparse(decorator).rpartition('.')[2] for decorator in node.decorator_list}
+
+        if decorators & {'setter', 'deleter'}:
+            return
+
+        if self._current_class_docrecord is not None and 'staticmethod' not in decorators:
             positional_arguments = node.args.posonlyargs or node.args.args
             if positional_arguments:
-                positional_arguments.pop(0)
+                positional_arguments.pop(0)  # Remove 'self' and 'cls' when appropriate.
+
+        kind = _FunctionKind.PLAIN
+        if 'property' in decorators:
+            kind = _FunctionKind.PROPERTY
+        elif isinstance(node, ast.AsyncFunctionDef):
+            kind = _FunctionKind.ASYNC
 
         function_docrecord = _FunctionDocRecord(
-            is_async=isinstance(node, ast.AsyncFunctionDef),
+            kind=kind,
             name=node.name,
+            type_parameters=[self._qualify_names(parameter) for parameter in node.type_params],
             arguments=self._digest_arguments(node.args),
             return_annotation=self._qualify_names(node.returns),
             docstring=ast.get_docstring(node) or '',
@@ -784,6 +803,41 @@ class _APIDocsCollector(ast.NodeVisitor):
         """Get the docs retrieved so far."""
         function_docrecords = sorted(self._function_docrecords, key=lambda function_docrecord: function_docrecord.name)
         return ''.join(docrecord.to_markdown() for docrecord in self._class_docrecords + function_docrecords)
+
+    def _collect_class_attributes(self, node: ast.ClassDef) -> list[_AttributeDocRecord]:
+        """Collect the public attributes for the class in *node."""
+        if (class_object := globals().get(node.name)) is None:
+            return []
+
+        attribute_docrecords: list[_AttributeDocRecord] = []
+
+        for statement, next_statement in pairwise([*node.body, None]):
+            match statement:
+                case ast.Assign(targets=[ast.Name(id=name)], value=value):
+                    annotation = None
+                case ast.AnnAssign(target=ast.Name(id=name), annotation=annotation, value=value):
+                    pass
+                case _:
+                    continue
+
+            if name.startswith('_'):
+                continue
+
+            match next_statement:
+                case ast.Expr(value=ast.Constant(value=str() as text)) if text.strip():
+                    pass
+                case _:
+                    msg = f'{node.name}.{name} has no docstring'
+                    raise ValueError(msg)
+
+            attribute_docrecords.append(_AttributeDocRecord(
+                name=name,
+                annotation=self._qualify_names(annotation),
+                value= '' if value is None else repr(getattr(class_object, name)),
+                docstring=cleandoc(text),
+            ))
+
+        return attribute_docrecords
 
     def _digest_arguments(self, arguments: ast.arguments) -> list[tuple[str, str, str]]:
         """Get digested information for all *arguments*.
@@ -838,7 +892,7 @@ class _APIDocsCollector(ast.NodeVisitor):
             return '', '', ''
         return argument.arg, self._qualify_names(argument.annotation), self._qualify_names(default_value_expression)
 
-    def _qualify_names(self, expression: ast.expr | None) -> str:
+    def _qualify_names(self, expression: ast.expr | ast.type_param | None) -> str:
         """Unparse *expression* with all names fully qualified."""
         if expression is None:
             return ''
@@ -850,11 +904,19 @@ class _APIDocsCollector(ast.NodeVisitor):
         return ast.unparse(expression)
 
 
+class _FunctionKind(IntEnum):
+    """Kind of function being documented."""  # ruff: ignore[D204]
+    PLAIN = auto()
+    ASYNC = auto()
+    PROPERTY = auto()
+
+
 @dataclass
 class _FunctionDocRecord:
     """Function documentation record."""  # ruff: ignore[D204]
-    is_async: bool
+    kind: _FunctionKind
     name: str
+    type_parameters: list[str]
     docstring: str
     arguments: list[tuple[str, str, str]]
     return_annotation: str
@@ -867,27 +929,60 @@ class _FunctionDocRecord:
             default_fragment = f' = {default_value}' if default_value else ''
             argument_subfragments.append(f'`{_indent_markdown(f'{name}{annotation_fragment}{default_fragment}')}')
 
-        arguments_fragment = f'`\\\n{',`\\\n'.join(argument_subfragments)}`\\\n`' if argument_subfragments else ''
-        return_annotation_fragment = f' -> {self.return_annotation}' if self.return_annotation else ''
+        parameters_fragment = (
+            (f'[{', '.join(self.type_parameters)}]' if self.type_parameters else '') +
+            (f'(`\\\n{',`\\\n'.join(argument_subfragments)}`\\\n`)' if argument_subfragments else '()') +
+            (f' -> {self.return_annotation}' if self.return_annotation else '')
+        )
+        property_marker = ''
+        match self.kind:
+            case _FunctionKind.PLAIN:
+                pass
+            case _FunctionKind.ASYNC:
+                self.name = f'async {self.name}'
+            case _FunctionKind.PROPERTY:
+                parameters_fragment = f': {self.return_annotation}' if self.return_annotation else ''
+                property_marker = ' *[property]*'
 
-        async_marker = 'async ' if self.is_async else ''
-        signature_fragment = f'`{async_marker}{self.name}({arguments_fragment}){return_annotation_fragment}`\\\n'
-        docstring_fragment = _unwrap_markdown(self.docstring)
-        return f'- {_indent_markdown(signature_fragment + docstring_fragment).lstrip()}\n'
+        signature = f'`{self.name}{parameters_fragment}`{property_marker}\\\n'
+        return f'- {_indent_markdown(signature + _unwrap_markdown(self.docstring)).lstrip()}\n'
+
+
+@dataclass
+class _AttributeDocRecord:
+    """Class attribute documentation record."""  # ruff: ignore[D204]
+    name: str
+    annotation: str
+    value: str
+    docstring: str
+
+    def to_markdown(self) -> str:
+        """Format the attribute documentation record to Markdown."""
+        annotation_fragment = f': {self.annotation}' if self.annotation else ''
+        value_fragment = f' = {self.value}' if self.value else ''
+        docstring_fragment = f'\\\n{_unwrap_markdown(self.docstring)}' if self.docstring else ''
+
+        markdown = f'`{self.name}{annotation_fragment}{value_fragment}`{docstring_fragment}'
+
+        return f'- {_indent_markdown(markdown).lstrip()}\n'
 
 
 @dataclass
 class _ClassDocRecord:
     """Class documentation record."""  # ruff: ignore[D204]
     name: str
-    docstring: str = ''
+    type_parameters: list[str]
+    docstring: str
+    attributes: list[_AttributeDocRecord] = field(default_factory=list[_AttributeDocRecord])
     methods: list[_FunctionDocRecord] = field(default_factory=list[_FunctionDocRecord])
 
     def to_markdown(self) -> str:
         """Format the class documentation record to Markdown."""
-        docstring_fragment = f'\\\n{_indent_markdown(_unwrap_markdown(self.docstring))}' if self.docstring else ''
-        methods_fragment = ''.join(f'{_indent_markdown(method.to_markdown())}\n' for method in self.methods)
-        return f'- `{self.name}`{docstring_fragment}\n{methods_fragment}'
+        return (
+            f'- `{f'{self.name}[{', '.join(self.type_parameters)}]' if self.type_parameters else self.name}`' +
+            (f'\\\n{_indent_markdown(_unwrap_markdown(self.docstring))}\n' if self.docstring else '\n') +
+            ''.join(f'{_indent_markdown(member.to_markdown())}\n' for member in (*self.attributes, *self.methods))
+        )
 
 
 def _unwrap_markdown(markdown: str) -> str:
