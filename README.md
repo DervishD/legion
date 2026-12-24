@@ -49,7 +49,7 @@ Since this is many, it's *legion*. This package (currently, a single module) con
         `) -> logging.LogRecord`\
         Create a new logging record with indentation.
 
-        Used internally by logger objects, but it can be called manually if needed, too.
+        Used internally by logger objects to support indentation, it can also be called manually if needed.
     - `set_indent(`\
         `    level: int`\
         `) -> None`\
@@ -79,7 +79,7 @@ Since this is many, it's *legion*. This package (currently, a single module) con
         - **File logging**
             - *full_log_output*: receives *all* messages in a detailed format (including a timestamp and some debugging info).
             - *main_log_output*: receives messages which have a severity of `logging.INFO` or higher, with a simpler format but also timestamped.
-            - If a file path is `None` or empty the file is not created.
+            - If a path is `None` or empty, the file is not created.
         - **Console logging** (if *console* is `True`):
             - No timestamps are included in the messages.
             - Messages with a severity of exactly `logging.INFO` go to the standard output stream.
@@ -91,13 +91,13 @@ Since this is many, it's *legion*. This package (currently, a single module) con
         - *main_log_format*: format for the *main_log_output* file.
         - *console_format*: format for the console streams.
 
-        The formats use `str.format()`-style (`{`) and can reference any standard `logging.LogRecord` attribute plus `indentation`, that is, the current indentation string as set by `self.set_indent()` or the `self.indent()`/`self.dedent()` methods.
+        The formats are `str.format()`-style (`{`) and can reference any standard `logging.LogRecord` attribute plus `indentation`, that is, the current indentation string as set by `self.set_indent()` or the `self.indent()`/`self.dedent()` methods.
 
-        The respective defaults for these formats are the `LONG_FORMAT`, `SHORT_FORMAT` and `CONSOLE_FORMAT` class attributes. They are bound when the method is defined, so reassigning the attributes does not change the formats used by this function.
+        The respective defaults for these formats are the `LONG_FORMAT`, `SHORT_FORMAT` and `CONSOLE_FORMAT` class attributes. They are bound when the method is defined, so reassigning the attributes does not change the formats used by this method.
 
         The logging record timestamps, the `{asctime}` placeholder, use the format specified by the `TIMESTAMP_FORMAT` class attribute. It is read when this method is called.
 
-        The logger is set up by passing the configuration built from the arguments to `logging.dictConfig()`, so if the configuration is ill-formed, for example because of a non-writeable output path, or an invalid format string, the standard library function will raise an exception.
+        The logger is set up by passing the configuration built from the arguments to `logging.dictConfig()`, so if the configuration is ill-formed, for example because of a non-writeable output path or an invalid format string, the standard library function will raise an exception.
 
         **Note**: the previous logging configuration is already cleared when an exception is raised by `logging.dictConfig()`, so even if those exceptions are caught, the logging system will probably not be usable unless configured again.
 - `docs() -> str`\
@@ -121,17 +121,17 @@ Since this is many, it's *legion*. This package (currently, a single module) con
 
     Diagnostic information about the unhandled exception is logged using the *exc_type*, *exc_value*, and *exc_traceback* arguments.
 
-    The output is formatted as follows: the first line consists of the *heading*. Any remaining information is logged on subsequent lines as needed, and with a default indentation.
+    The output is formatted as follows: the first line consists of the *heading*. Any remaining information is logged on subsequent lines as needed, with a default indentation.
 
     If no *heading* is provided, a default string is used instead.
 
-    Additional information is taken from the tuple of arguments passed to the exception constructor, with one entry per line including the type and the value for each argument.
+    Additional information is taken from the tuple of arguments passed to the exception constructor, with one entry per line, including the type and the value for each argument.
 
     For `OSError` (and derived) exceptions these arguments are not very informative, so the specific attributes of this exception family are logged instead, one per line.
 
     Finally, a traceback is included if available.
 
-    `KeyboardInterrupt` exceptions are not logged. Instead, the default exception hook is called to preserve keyboard interrupt behavior.
+    `KeyboardInterrupt` exceptions are not logged. Instead, the default exception hook is called, to keep the keyboard interrupt behavior.
 - `format_message(`\
     `    heading: str,`\
     `    message: str,`\
@@ -142,7 +142,7 @@ Since this is many, it's *legion*. This package (currently, a single module) con
 
     The *heading* is normalized: trailing whitespace is stripped and any internal whitespace sequence is collapsed to a single space; leading whitespace is preserved.
 
-    If both *heading* and *message* are non-empty (and do not consist on whitespace only), the *message* starts on the next line right after the *heading*.
+    If both *heading* and *message* are non-empty (and do not consist of whitespace only), the *message* starts on the next line right after the *heading*.
 
     The *message* may span multiple lines, and each non-blank line is indented using *indentation* (a single space by default). Trailing whitespace is then removed from each line, while leading whitespace is preserved, which allows for custom indentation and spacing. For blank lines, trailing ones are removed but leading and internal ones are preserved.
 
@@ -159,7 +159,7 @@ Since this is many, it's *legion*. This package (currently, a single module) con
     `) -> dict[str, typing.Any] | None`\
     Read credentials from *credentials_path*.
 
-    If *credentials_path* is not provided, a default path is used, to be precise, a `.credentials` file in the user's home directory.
+    If *credentials_path* is not provided, then a default path is used: a `.credentials` file in the user's home directory.
 
     The credentials are returned as a simple dictionary. The dictionary has two levels: the first one groups credentials into sections, and the second contains the actual `key-value` pairs.
 
@@ -167,7 +167,7 @@ Since this is many, it's *legion*. This package (currently, a single module) con
 
     If *credentials_path* cannot be read, has syntax errors or encoding problems, `None` is returned. If it is empty, an empty dictionary is returned.
 - `get_desktop_path() -> pathlib.Path | None`\
-    Get platform-specific path for the desktop directory.
+    Get the platform-specific path for the desktop directory.
 
     If the directory cannot be determined, `None` is returned.
 
@@ -179,11 +179,11 @@ Since this is many, it's *legion*. This package (currently, a single module) con
 
     Unlike with `logging.getLogger()`, the argument is **not** optional, so the root logger is **never** returned by default.
 
-    This function temporarily registers the `legion.LegionLogger` as the default logger class so the returned logger type is guaranteed to be `legion.LegionLogger`, no matter how many other logger classes are registered.
+    This function registers `legion.LegionLogger` as the default logger class so no matter how many other logger classes are registered, the returned logger type is guaranteed to be `legion.LegionLogger`.
 
     This is a convenience function to avoid having to register the class by hand, instantiate the logger, restore the previous class, etc.
 
-    If a logger named *name* already exists in the logging registry, but under a different class, it raises `TypeError`. This can happen if, for some reason, `logging.getLogger()` (or a different logger class) is used to create a logger with the same name *before* the function was called. The exception argument in this case is the actual fully qualified type of the existing logger.
+    If a logger named *name* already exists in the logging registry, but under a different class, it raises `TypeError`. This can happen if, for some reason, `logging.getLogger()` (or a different logger class) is used to create a logger with the same name *before* this function was called. The exception argument in this case is the actual fully qualified type of the existing logger.
 - `get_project_metadata(`\
     `    eval_prefix: str = '!!'`\
     `) -> dict[str, typing.Any] | None`\
@@ -193,7 +193,7 @@ Since this is many, it's *legion*. This package (currently, a single module) con
 
     The metadata is obtained from the contents of the `pyproject.toml` file, so the returned dictionary mimics the key and value structure within that file, as parsed by `tomllib`.
 
-    The returned dictionary is multilevel. This means that shallow copy, shallow merge and the union operator will not work as expected. This dictionary needs to be deep-copied and deep-merged instead.
+    The returned dictionary is **multilevel**. This means that it needs to be deep-copied and deep-merged, since the union operator, shallow copies and shallow merges will not work as expected.
 
     Additional metadata is available under the following top-level keys:
     - `project_root` (`pathlib.Path`): resolved repository root dir.
@@ -204,8 +204,8 @@ Since this is many, it's *legion*. This package (currently, a single module) con
     - `release`: the version number for public releases, an empty string otherwise (for development or non-public releases, for example).
     - `tag`: the most recent version tag, without a leading `v`.
     - `distance`: the number of commits since the `tag`.
-    - `branch`: the current branch name, but lowercased and sanitized, so it only contains characters in the `[a-z0-9]` set. Any other characters are replaced by `xxx`. For repositories in detached `HEAD` state, then it is an empty string.
-    - `detached`: the `detached` string if the repository is in detached `HEAD` state, otherwise it is an empty string.
+    - `branch`: the current branch name, but lowercased and sanitized, so it only contains characters in the `[a-z0-9]` set. Any other characters are replaced by `xxx`. For repositories in a detached `HEAD` state, then it is an empty string.
+    - `detached`: the `detached` string for repositories in a detached `HEAD` state, otherwise it is an empty string.
     - `rev`: the abbreviated commit hash, without a leading `g`.
     - `dirty`: the `.dirty` string when the working tree has uncommitted changes, otherwise an empty string.
 
@@ -222,7 +222,7 @@ Since this is many, it's *legion*. This package (currently, a single module) con
     `) -> dict[str, str | None]`\
     Process `OSError` exception *exc*.
 
-    Process *exc*, an instance of OSError or of a subclass and return a dictionary with the attributes obtained from the instance.
+    Handle *exc*, an instance of `OSError` or of a subclass, and return a dictionary with the attributes obtained from the instance.
 
     The keys and descriptions of the retrieved attributes are:
     - `errcodes: str`: the `errno` and `winerror` codes
@@ -230,7 +230,7 @@ Since this is many, it's *legion*. This package (currently, a single module) con
     - `filename1: str`: the first filename involved in the exception
     - `filename2: str`: the second filename involved in the exception
 
-    Attributes are not guaranteed to exist, and in that case, the stored value will be `None`, to make the dictionary easier to process, for example, for replacing missing values with a marker, etc.
+    Attributes are not guaranteed to exist, and in that case, the stored value will be `None`, to make the dictionary easier to process, for example when replacing missing values with a marker, etc.
 
     **Note**: the `errno` and `winerror` codes are combined with a slash character if both are present.
 
@@ -243,7 +243,7 @@ Since this is many, it's *legion*. This package (currently, a single module) con
     `) -> subprocess.CompletedProcess[str]`\
     Run *command* with convenient defaults.
 
-    It is a simple helper around `subprocess.run()` which uses *kwargs* as arguments and provides convenient defaults.
+    It is a simple helper around `subprocess.run()` which uses *kwargs* as arguments.
 
     For that reason, the keyword arguments accepted in *kwargs* and the return value are the same ones used by `subprocess.run()` itself.
 - `timestamp(`\
@@ -257,10 +257,10 @@ Since this is many, it's *legion*. This package (currently, a single module) con
     `) -> None`\
     Wait for a keypress to continue in particular circumstances.
 
-    If `sys.stdout` is attached to a transient console then the function prints a *prompt* message indicating that the program will be paused until a key is pressed. If no *prompt* is provided as an argument, a default string (in English) is used instead.
+    If `sys.stdout` is attached to a transient console, then the string in *prompt* will be printed, indicating that the program will pause until a key is pressed. If no *prompt* is provided as an argument, a default string (in English) is used instead.
 
     It is usually a good idea to include a leading newline character in the *prompt* message to ensure it is clearly separated from previous output from the program.
 
     On platforms other than `win32`, `NotImplementedError` is raised.
 
-    **Note**: there is no standard method of knowing if a console is transient or not, so determining console transience is entirely based on heuristics.
+    **Note**: there is no standard method of knowing whether a console is transient or not, so determining console transience is entirely based on heuristics.

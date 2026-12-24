@@ -136,8 +136,8 @@ class LegionLogger(logging.Logger):
     def makeRecord(self, *args: Any, **kwargs: Any) -> logging.LogRecord:  # ruff: ignore[ANN401,N802]
         """Create a new logging record with indentation.
 
-        Used internally by logger objects, but it can be called manually
-        if needed, too.
+        Used internally by logger objects to support indentation, it can
+        also be called manually if needed.
         """
         record = super().makeRecord(*args, **kwargs)
         record.indentation = self.indentation
@@ -207,7 +207,7 @@ class LegionLogger(logging.Logger):
             - *main_log_output*: receives messages which have a severity
                 of `logging.INFO` or higher, with a simpler format but
                 also timestamped.
-            - If a file path is `None` or empty the file is not created.
+            - If a path is `None` or empty, the file is not created.
         - **Console logging** (if *console* is `True`):
             - No timestamps are included in the messages.
             - Messages with a severity of exactly `logging.INFO` go to
@@ -222,7 +222,7 @@ class LegionLogger(logging.Logger):
         - *main_log_format*: format for the *main_log_output* file.
         - *console_format*: format for the console streams.
 
-        The formats use `str.format()`-style (`{`) and can reference any
+        The formats are `str.format()`-style (`{`) and can reference any
         standard `logging.LogRecord` attribute plus `indentation`, that
         is, the current indentation string as set by `self.set_indent()`
         or the `self.indent()`/`self.dedent()` methods.
@@ -230,7 +230,7 @@ class LegionLogger(logging.Logger):
         The respective defaults for these formats are the `LONG_FORMAT`,
         `SHORT_FORMAT` and `CONSOLE_FORMAT` class attributes. They are
         bound when the method is defined, so reassigning the attributes
-        does not change the formats used by this function.
+        does not change the formats used by this method.
 
         The logging record timestamps, the `{asctime}` placeholder, use
         the format specified by the `TIMESTAMP_FORMAT` class attribute.
@@ -238,7 +238,7 @@ class LegionLogger(logging.Logger):
 
         The logger is set up by passing the configuration built from the
         arguments to `logging.dictConfig()`, so if the configuration is
-        ill-formed, for example because of a non-writeable output path,
+        ill-formed, for example because of a non-writeable output path
         or an invalid format string, the standard library function will
         raise an exception.
 
@@ -404,10 +404,9 @@ def get_logger(name: str) -> LegionLogger:
     Unlike with `logging.getLogger()`, the argument is **not** optional,
     so the root logger is **never** returned by default.
 
-    This function temporarily registers the `legion.LegionLogger` as the
-    default logger class so the returned logger type is guaranteed to be
-    `legion.LegionLogger`, no matter how many other logger classes are
-    registered.
+    This function registers `legion.LegionLogger` as the default logger
+    class so no matter how many other logger classes are registered, the
+    returned logger type is guaranteed to be `legion.LegionLogger`.
 
     This is a convenience function to avoid having to register the class
     by hand, instantiate the logger, restore the previous class, etc.
@@ -415,7 +414,7 @@ def get_logger(name: str) -> LegionLogger:
     If a logger named *name* already exists in the logging registry, but
     under a different class, it raises `TypeError`. This can happen if,
     for some reason, `logging.getLogger()` (or a different logger class)
-    is used to create a logger with the same name *before* the function
+    is used to create a logger with the same name *before* this function
     was called. The exception argument in this case is the actual fully
     qualified type of the existing logger.
     """
@@ -451,12 +450,12 @@ def excepthook(
 
     The output is formatted as follows: the first line consists of the
     *heading*. Any remaining information is logged on subsequent lines
-    as needed, and with a default indentation.
+    as needed, with a default indentation.
 
     If no *heading* is provided, a default string is used instead.
 
     Additional information is taken from the tuple of arguments passed
-    to the exception constructor, with one entry per line including the
+    to the exception constructor, with one entry per line, including the
     type and the value for each argument.
 
     For `OSError` (and derived) exceptions these arguments are not very
@@ -466,7 +465,7 @@ def excepthook(
     Finally, a traceback is included if available.
 
     `KeyboardInterrupt` exceptions are not logged. Instead, the default
-    exception hook is called to preserve keyboard interrupt behavior.
+    exception hook is called, to keep the keyboard interrupt behavior.
     """
     if issubclass(exc_type, KeyboardInterrupt):
         sys.__excepthook__(exc_type, exc_value, exc_traceback)
@@ -621,7 +620,7 @@ def format_message(
     internal whitespace sequence is collapsed to a single space; leading
     whitespace is preserved.
 
-    If both *heading* and *message* are non-empty (and do not consist on
+    If both *heading* and *message* are non-empty (and do not consist of
     whitespace only), the *message* starts on the next line right after
     the *heading*.
 
@@ -661,8 +660,8 @@ def format_oserror(context: str, exc: OSError) -> str:
 def munge_oserror(exc: OSError) -> dict[str, str | None]:
     """Process `OSError` exception *exc*.
 
-    Process *exc*, an instance of OSError or of a subclass and return a
-    dictionary with the attributes obtained from the instance.
+    Handle *exc*, an instance of `OSError` or of a subclass, and return
+    a dictionary with the attributes obtained from the instance.
 
     The keys and descriptions of the retrieved attributes are:
     - `errcodes: str`: the `errno` and `winerror` codes
@@ -672,7 +671,7 @@ def munge_oserror(exc: OSError) -> dict[str, str | None]:
 
     Attributes are not guaranteed to exist, and in that case, the stored
     value will be `None`, to make the dictionary easier to process, for
-    example, for replacing missing values with a marker, etc.
+    example when replacing missing values with a marker, etc.
 
     **Note**: the `errno` and `winerror` codes are combined with a slash
     character if both are present.
@@ -1063,8 +1062,8 @@ def ensure_utf8_output[**P, R](f: Callable[P, R]) -> Callable[P, R]:
 def get_credentials(credentials_path: Path = Path.home() / '.credentials') -> dict[str, Any] | None:
     """Read credentials from *credentials_path*.
 
-    If *credentials_path* is not provided, a default path is used, to be
-    precise, a `.credentials` file in the user's home directory.
+    If *credentials_path* is not provided, then a default path is used:
+    a `.credentials` file in the user's home directory.
 
     The credentials are returned as a simple dictionary. The dictionary
     has two levels: the first one groups credentials into sections, and
@@ -1086,7 +1085,7 @@ def get_credentials(credentials_path: Path = Path.home() / '.credentials') -> di
 
 
 def get_desktop_path() -> Path | None:
-    """Get platform-specific path for the desktop directory.
+    """Get the platform-specific path for the desktop directory.
 
     If the directory cannot be determined, `None` is returned.
 
@@ -1125,9 +1124,9 @@ def get_project_metadata(eval_prefix: str = '!!') -> dict[str, Any] | None:
     file, so the returned dictionary mimics the key and value structure
     within that file, as parsed by `tomllib`.
 
-    The returned dictionary is multilevel. This means that shallow copy,
-    shallow merge and the union operator will not work as expected. This
-    dictionary needs to be deep-copied and deep-merged instead.
+    The returned dictionary is **multilevel**. This means that it needs
+    to be deep-copied and deep-merged, since the union operator, shallow
+    copies and shallow merges will not work as expected.
 
     Additional metadata is available under the following top-level keys:
     - `project_root` (`pathlib.Path`): resolved repository root dir.
@@ -1141,9 +1140,9 @@ def get_project_metadata(eval_prefix: str = '!!') -> dict[str, Any] | None:
     - `distance`: the number of commits since the `tag`.
     - `branch`: the current branch name, but lowercased and sanitized,
         so it only contains characters in the `[a-z0-9]` set. Any other
-        characters are replaced by `xxx`. For repositories in detached
+        characters are replaced by `xxx`. For repositories in a detached
         `HEAD` state, then it is an empty string.
-    - `detached`: the `detached` string if the repository is in detached
+    - `detached`: the `detached` string for repositories in a detached
         `HEAD` state, otherwise it is an empty string.
     - `rev`: the abbreviated commit hash, without a leading `g`.
     - `dirty`: the `.dirty` string when the working tree has uncommitted
@@ -1330,7 +1329,7 @@ def run(command: Sequence[str], **kwargs: Any) -> subprocess.CompletedProcess[st
     """Run *command* with convenient defaults.
 
     It is a simple helper around `subprocess.run()` which uses *kwargs*
-    as arguments and provides convenient defaults.
+    as arguments.
 
     For that reason, the keyword arguments accepted in *kwargs* and the
     return value are the same ones used by `subprocess.run()` itself.
@@ -1362,8 +1361,8 @@ def timestamp(template: str = '%Y%m%d_%H%M%S') -> str:
 def wait_for_keypress(prompt: str = '\nPress any key to continue...') -> None:
     """Wait for a keypress to continue in particular circumstances.
 
-    If `sys.stdout` is attached to a transient console then the function
-    prints a *prompt* message indicating that the program will be paused
+    If `sys.stdout` is attached to a transient console, then the string
+    in *prompt* will be printed, indicating that the program will pause
     until a key is pressed. If no *prompt* is provided as an argument,
     a default string (in English) is used instead.
 
@@ -1373,8 +1372,8 @@ def wait_for_keypress(prompt: str = '\nPress any key to continue...') -> None:
 
     On platforms other than `win32`, `NotImplementedError` is raised.
 
-    **Note**: there is no standard method of knowing if a console is
-    transient or not, so determining console transience is entirely
+    **Note**: there is no standard method of knowing whether a console
+    is transient or not, so determining console transience is entirely
     based on heuristics.
     """
     if sys.platform == 'win32':
