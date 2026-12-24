@@ -7,11 +7,12 @@ import pytest
 
 from legion import wait_for_keypress
 
+# pyright: reportPrivateUsage=false
 if sys.platform == 'win32':
     from legion import (
-        _get_invocation_name,  # pyright: ignore[reportPrivateUsage]
-        _has_attached_console,  # pyright: ignore[reportPrivateUsage]
-        _is_attached_console_transient,  # pyright: ignore[reportPrivateUsage]
+        _get_invocation_name,
+        _has_attached_console,
+        _is_attached_console_transient,
     )
 
 from .helpers import CallableSpy, REQUIRES_WIN32, stub_returning

@@ -8,11 +8,12 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+# pyright: reportPrivateUsage=false
 from legion import (
-    _get_version_metadata,  # pyright: ignore[reportPrivateUsage]
-    _git_repository_root,  # pyright: ignore[reportPrivateUsage]
-    _load_pyproject,  # pyright: ignore[reportPrivateUsage]
-    _resolve_metadata,  # pyright: ignore[reportPrivateUsage]
+    _get_version_metadata,
+    _git_repository_root,
+    _load_pyproject,
+    _resolve_metadata,
     get_project_metadata,
     run,
 )
