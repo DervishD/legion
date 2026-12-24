@@ -943,8 +943,9 @@ class _FunctionDocRecord:
                 parameters_fragment = f': {self.return_annotation}' if self.return_annotation else ''
                 property_marker = ' *[property]*'
 
-        signature = f'`{async_marker}{self.name}{parameters_fragment}`{property_marker}\\\n'
-        return f'- {_indent_markdown(signature + _unwrap_markdown(self.docstring)).lstrip()}\n'
+        signature = f'`{async_marker}{self.name}{parameters_fragment}`{property_marker}'
+        docstring = f'\\\n{_unwrap_markdown(self.docstring)}' if self.docstring else ''
+        return f'- {_indent_markdown(signature + docstring).lstrip()}\n'
 
 
 @dataclass
