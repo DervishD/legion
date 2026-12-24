@@ -10,15 +10,14 @@ from typing import NamedTuple, TYPE_CHECKING
 
 import pytest
 
-from legion import _LateBindingStreamHandler, get_logger, LegionLogger  # pyright: ignore[reportPrivateUsage]
+# ruff: noqa: SLF001
+# pylint: disable=protected-access
+# pyright: reportPrivateUsage=false
+from legion import _LateBindingStreamHandler, get_logger, LegionLogger
 
 if TYPE_CHECKING:
     from collections.abc import Generator
     from typing import Any
-
-
-# pylint: disable-next=protected-access
-INDENT_CHAR = LegionLogger._INDENT_CHAR  # pyright: ignore[reportPrivateUsage] # ruff: ignore[SLF001]
 
 
 class LoggingPaths(NamedTuple):
@@ -350,8 +349,8 @@ def test_intermediate_logging_level(
     level = (logging.INFO + logging.WARNING) // 2
     level_name = 'CUSTOM_LEVEL_NAME'
     message = 'A logging message'
-    # ruff: ignore[SLF001]  # pylint: disable-next=protected-access
-    monkeypatch.setitem(logging._levelToName, level, level_name)  # pyright: ignore[reportPrivateUsage]
+
+    monkeypatch.setitem(logging._levelToName, level, level_name)
 
     logger.log(level, message)
 
@@ -451,23 +450,23 @@ def test_indentation(logger: LegionLogger) -> None:
     assert logger.indentation == ''  # pylint: disable=use-implicit-booleaness-not-comparison-to-string
 
     logger.indent()
-    assert logger.indentation == INDENT_CHAR
+    assert logger.indentation == LegionLogger._INDENT_CHAR
     for _ in range(indentation_level):
         logger.indent()
-    assert logger.indentation == INDENT_CHAR * (indentation_level + 1)
+    assert logger.indentation == LegionLogger._INDENT_CHAR * (indentation_level + 1)
 
     logger.dedent()
-    assert logger.indentation == INDENT_CHAR * indentation_level
+    assert logger.indentation == LegionLogger._INDENT_CHAR * indentation_level
     for _ in range(indentation_level):
         logger.dedent()
     assert logger.indentation == ''  # pylint: disable=use-implicit-booleaness-not-comparison-to-string
 
     logger.dedent()
     logger.indent()
-    assert logger.indentation == INDENT_CHAR
+    assert logger.indentation == LegionLogger._INDENT_CHAR
 
     logger.set_indent(indentation_level)
-    assert logger.indentation == INDENT_CHAR * indentation_level
+    assert logger.indentation == LegionLogger._INDENT_CHAR * indentation_level
 
     logger.set_indent(0)
     assert logger.indentation == ''  # pylint: disable=use-implicit-booleaness-not-comparison-to-string
@@ -497,7 +496,7 @@ def test_invalid_indentation(logger: LegionLogger, invalid_level: Any) -> None: 
         logger.set_indent(invalid_level)
 
     assert excinfo.value.args == (invalid_level,)
-    assert logger.indentation == INDENT_CHAR * indentation_level
+    assert logger.indentation == LegionLogger._INDENT_CHAR * indentation_level
 
 
 # pylint: disable-next=unused-variable
@@ -510,7 +509,7 @@ def test_indentation_in_output(
     """Test that the indentation is applied to every output."""
     message = 'An informational message'
     indentation_level = 3
-    indentation = INDENT_CHAR * indentation_level
+    indentation = LegionLogger._INDENT_CHAR * indentation_level
 
     for _ in range(indentation_level):
         logger.indent()
@@ -667,7 +666,7 @@ MATRIX_ROWS = [
         # Timestamps.
         ('99999999_999999', '99999999_999999.9999'),
         # Level names.
-        ('', 'L', 'LL', 'L' * LegionLogger.LEVELNAME_MAX_LEN, 'L_' + 'L' * LegionLogger.LEVELNAME_MAX_LEN),
+        ('', 'L', 'LL', 'L' * LegionLogger._LEVELNAME_MAX_LEN, 'L_' + 'L' * LegionLogger._LEVELNAME_MAX_LEN),
         # Indentations.
         ('', ' ', '   '),
         # Function names.
@@ -712,7 +711,8 @@ def test_parse_logfile(tmp_path: Path, row: tuple[str, ...]) -> None:
     log_file = tmp_path / 'log.txt'
 
     contents = timestamp
-    contents += f' {levelname:{LegionLogger.LEVELNAME_MAX_LEN}} {LegionLogger.LEVELNAME_SEPARATOR}' if levelname else ''
+    contents += f' {levelname:{LegionLogger._LEVELNAME_MAX_LEN}}' if levelname else ''
+    contents += f' {LegionLogger._LEVELNAME_SEPARATOR}' if levelname else ''
     contents += fields[LoggingFields.INDENTATIONS]
     contents += f' {funcname}()' if funcname else ''
     contents += f' {fields[LoggingFields.MESSAGES]}'

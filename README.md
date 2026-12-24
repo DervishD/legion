@@ -34,7 +34,15 @@ Since this is many, it's *legion*. This package (currently, a single module) con
 
     ```
 
-    The following methods differ from or extend `logging.Logger`:
+    The following members differ from or extend `logging.Logger`:
+    - `TIMESTAMP_FORMAT = '%Y%m%d_%H%M%S'`\
+        `strftime()` format for `{asctime}` in log records.
+    - `SHORT_FORMAT = '{asctime} {indentation}{message}'`\
+        Default logging record format for the main log file.
+    - `CONSOLE_FORMAT = '{indentation}{message}'`\
+        Default logging record format for console output.
+    - `LONG_FORMAT = '{asctime}.{msecs:04.0f} {levelname:8} | {indentation}{funcName}() {message}'`\
+        Default logging record format for the full log file.
     - `makeRecord(`\
         `    *args: typing.Any,`\
         `    **kwargs: typing.Any`\
@@ -59,9 +67,9 @@ Since this is many, it's *legion*. This package (currently, a single module) con
         `    full_log_output: str | pathlib.Path | None = None,`\
         `    main_log_output: str | pathlib.Path | None = None,`\
         `    console: bool = True,`\
-        `    full_log_format: str = _LONG_FORMAT,`\
-        `    main_log_format: str = _SHORT_FORMAT,`\
-        `    console_format: str = _CONSOLE_FORMAT`\
+        `    full_log_format: str = LONG_FORMAT,`\
+        `    main_log_format: str = SHORT_FORMAT,`\
+        `    console_format: str = CONSOLE_FORMAT`\
         `) -> None`\
         Configure the logger.
 
@@ -85,12 +93,16 @@ Since this is many, it's *legion*. This package (currently, a single module) con
 
         The formats use `str.format()`-style (`{`) and can reference any standard `logging.LogRecord` attribute plus `indentation`, that is, the current indentation string as set by `self.set_indent()` or the `self.indent()`/`self.dedent()` methods.
 
+        The respective defaults for these formats are the `LONG_FORMAT`, `SHORT_FORMAT` and `CONSOLE_FORMAT` class attributes. They are bound when the method is defined, so reassigning the attributes does not change the formats used by this function.
+
+        The logging record timestamps, the `{asctime}` placeholder, use the format specified by the `TIMESTAMP_FORMAT` class attribute. This is bound at runtime, so changing it effectively changes the timestamp format.
+
         The logger is set up by passing the configuration built from the arguments to `logging.dictConfig()`, so if the configuration is ill-formed, for example because of a non-writeable output path, or an invalid format string, the standard library function will raise an exception.
 
         **Note**: the previous logging configuration is already cleared when an exception is raised by `logging.dictConfig()`, so even if those exceptions are caught, the logging system will probably not be usable unless configured again.
 - `docs() -> str`\
     Return this module's docs rendered in Markdown format.
-- `ensure_utf8_output(`\
+- `ensure_utf8_output[**P, R](`\
     `    f: collections.abc.Callable[P, R]`\
     `) -> collections.abc.Callable[P, R]`\
     Ensure UTF-8 encoding on output streams for the wrapped function.

@@ -98,24 +98,32 @@ class LegionLogger(logging.Logger):
 
     ```
 
-    The following methods differ from or extend `logging.Logger`:
+    The following members differ from or extend `logging.Logger`:
     """
 
-    LEVELNAME_MAX_LEN = len(max(logging.getLevelNamesMapping(), key=len))
-    LEVELNAME_SEPARATOR = '|'
+    _LEVELNAME_MAX_LEN = len(max(logging.getLevelNamesMapping(), key=len))
+    _LEVELNAME_SEPARATOR = '|'
     _INCREASE_INDENT_SYMBOL = '+'
     _DECREASE_INDENT_SYMBOL = '-'
     _INDENT_CHAR = ' '
     _FORMAT_STYLE = '{'
-    _TIMESTAMP_FORMAT = '%Y%m%d_%H%M%S'
-    _SHORT_FORMAT = '{asctime} {indentation}{message}'
-    _CONSOLE_FORMAT = '{indentation}{message}'
-    _LONG_FORMAT = (
+
+    TIMESTAMP_FORMAT = '%Y%m%d_%H%M%S'
+    """`strftime()` format for `{asctime}` in log records."""
+
+    SHORT_FORMAT = '{asctime} {indentation}{message}'
+    """Default logging record format for the main log file."""
+
+    CONSOLE_FORMAT = '{indentation}{message}'
+    """Default logging record format for console output."""
+
+    LONG_FORMAT = (
         '{asctime}.{msecs:04.0f} '
-        f'{{levelname:{LEVELNAME_MAX_LEN}}} '
-        f'{LEVELNAME_SEPARATOR} '
+        f'{{levelname:{_LEVELNAME_MAX_LEN}}} '
+        f'{_LEVELNAME_SEPARATOR} '
         '{indentation}{funcName}() {message}'
     )
+    """Default logging record format for the full log file."""
 
     def __init__(self, name: str, level: int = logging.NOTSET) -> None:
         """Initialize logger with a *name* and an optional *level*."""
@@ -217,6 +225,16 @@ class LegionLogger(logging.Logger):
         is, the current indentation string as set by `self.set_indent()`
         or the `self.indent()`/`self.dedent()` methods.
 
+        The respective defaults for these formats are the `LONG_FORMAT`,
+        `SHORT_FORMAT` and `CONSOLE_FORMAT` class attributes. They are
+        bound when the method is defined, so reassigning the attributes
+        does not change the formats used by this function.
+
+        The logging record timestamps, the `{asctime}` placeholder, use
+        the format specified by the `TIMESTAMP_FORMAT` class attribute.
+        This is bound at runtime, so changing it effectively changes the
+        timestamp format.
+
         The logger is set up by passing the configuration built from the
         arguments to `logging.dictConfig()`, so if the configuration is
         ill-formed, for example because of a non-writeable output path,
@@ -310,7 +328,7 @@ class LegionLogger(logging.Logger):
                 '()': _MultilineLogRecordFormatter,
                 'style': self._FORMAT_STYLE,
                 'format': format_string,
-                'datefmt': self._TIMESTAMP_FORMAT,
+                'datefmt': self.TIMESTAMP_FORMAT,
             },
         }
         handler = {
