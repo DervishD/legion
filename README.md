@@ -95,7 +95,7 @@ Since this is many, it's *legion*. This package (currently, a single module) con
 
         The respective defaults for these formats are the `LONG_FORMAT`, `SHORT_FORMAT` and `CONSOLE_FORMAT` class attributes. They are bound when the method is defined, so reassigning the attributes does not change the formats used by this function.
 
-        The logging record timestamps, the `{asctime}` placeholder, use the format specified by the `TIMESTAMP_FORMAT` class attribute. This is bound at runtime, so changing it effectively changes the timestamp format.
+        The logging record timestamps, the `{asctime}` placeholder, use the format specified by the `TIMESTAMP_FORMAT` class attribute. It is read when this method is called.
 
         The logger is set up by passing the configuration built from the arguments to `logging.dictConfig()`, so if the configuration is ill-formed, for example because of a non-writeable output path, or an invalid format string, the standard library function will raise an exception.
 

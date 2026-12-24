@@ -234,8 +234,7 @@ class LegionLogger(logging.Logger):
 
         The logging record timestamps, the `{asctime}` placeholder, use
         the format specified by the `TIMESTAMP_FORMAT` class attribute.
-        This is bound at runtime, so changing it effectively changes the
-        timestamp format.
+        It is read when this method is called.
 
         The logger is set up by passing the configuration built from the
         arguments to `logging.dictConfig()`, so if the configuration is
@@ -805,7 +804,7 @@ class _APIDocsCollector(ast.NodeVisitor):
         return ''.join(docrecord.to_markdown() for docrecord in self._class_docrecords + function_docrecords)
 
     def _collect_class_attributes(self, node: ast.ClassDef) -> list[_AttributeDocRecord]:
-        """Collect the public attributes for the class in *node."""
+        """Collect the public attributes for the class in *node*."""
         if (class_object := globals().get(node.name)) is None:
             return []
 
@@ -935,16 +934,17 @@ class _FunctionDocRecord:
             (f' -> {self.return_annotation}' if self.return_annotation else '')
         )
         property_marker = ''
+        async_marker = ''
         match self.kind:
             case _FunctionKind.PLAIN:
                 pass
             case _FunctionKind.ASYNC:
-                self.name = f'async {self.name}'
+                async_marker = 'async '
             case _FunctionKind.PROPERTY:
                 parameters_fragment = f': {self.return_annotation}' if self.return_annotation else ''
                 property_marker = ' *[property]*'
 
-        signature = f'`{self.name}{parameters_fragment}`{property_marker}\\\n'
+        signature = f'`{async_marker}{self.name}{parameters_fragment}`{property_marker}\\\n'
         return f'- {_indent_markdown(signature + _unwrap_markdown(self.docstring)).lstrip()}\n'
 
 
