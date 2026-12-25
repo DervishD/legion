@@ -746,7 +746,7 @@ class _APIDocsCollector(ast.NodeVisitor):
 
     def visit_ClassDef(self, node: ast.ClassDef) -> None:  # pylint: disable=invalid-name
         """Visit ClassDef node."""
-        if node.name not in __all__ or self._current_class_docrecord is not None:
+        if node.name.startswith('_') or node.name not in __all__ or self._current_class_docrecord is not None:
             return
 
         self._current_class_docrecord = _ClassDocRecord(
