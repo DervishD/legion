@@ -26,7 +26,6 @@ class CallableSpy[**P, R]:
 
         self.call_count: int = 0
         self.calls: list[tuple[R, tuple[Any, ...], dict[str, Any]]] = []
-        self.exceptions: list[BaseException] = []
 
     @property
     def called(self) -> bool:
@@ -36,13 +35,7 @@ class CallableSpy[**P, R]:
     def __call__(self, *args: P.args, **kwargs: P.kwargs) -> R:
         """Call the target and register information about the call."""
         self.call_count += 1
-
-        try:
-            return_value = self.target(*args, **kwargs)
-        except BaseException as exception:
-            self.exceptions.append(exception)
-            raise
-
+        return_value = self.target(*args, **kwargs)
         self.calls.append((return_value, args, kwargs))
         return return_value
 
