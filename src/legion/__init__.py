@@ -942,6 +942,8 @@ class _FunctionDocRecord:
             case _FunctionKind.PROPERTY:
                 parameters_fragment = f': {self.return_annotation}' if self.return_annotation else ''
                 property_marker = ' *[property]*'
+            case _:
+                pass
 
         signature = f'`{async_marker}{self.name}{parameters_fragment}`{property_marker}'
         docstring = f'\\\n{_unwrap_markdown(self.docstring)}' if self.docstring else ''
@@ -985,7 +987,7 @@ class _ClassDocRecord:
         )
 
 
-def _unwrap_markdown(markdown: str) -> str:
+def _unwrap_markdown(markdown: str) -> str:  # ruff: ignore[C901]
     """Unwrap *markdown* formatted text.
 
     Remove line breaks from *markdown*, preserving Markdown formatting
