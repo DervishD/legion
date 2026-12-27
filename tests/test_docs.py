@@ -33,6 +33,12 @@ def collect_docs(monkeypatch: pytest.MonkeyPatch, source: str, exported: list[st
         id='plain',
     ),
     pytest.param(
+        0,
+        '',
+        '- `{}()`\n',
+        id='unknown',  # Should be exactly like the previous one, on purpose.
+    ),
+    pytest.param(
         _FunctionKind.PLAIN,
         'str',
         '- `{}() -> str`\n',
@@ -618,6 +624,13 @@ def test_collected_arguments(monkeypatch: pytest.MonkeyPatch, source: str, expec
         '        `    /`\\\n'
         '        `',
         id='positional_only_after_self',
+    ),
+    pytest.param(
+        'def method(*args): pass',
+        '    - `method(`\\\n'
+        '        `    *args`\\\n'
+        '        `',
+        id='no_positional_parameters',
     ),
     pytest.param(
         '@classmethod\n'
