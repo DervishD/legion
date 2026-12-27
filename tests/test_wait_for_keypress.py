@@ -5,15 +5,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from legion import wait_for_keypress
-
+# ruff: noqa: SLF001
+# pylint: disable=protected-access
 # pyright: reportPrivateUsage=false
-if sys.platform == 'win32':
-    from legion import (
-        _get_invocation_name,
-        _has_attached_console,
-        _is_attached_console_transient,
-    )
+import legion
+from legion import wait_for_keypress
 
 from .helpers import CallableSpy, REQUIRES_WIN32, stub_returning
 
@@ -175,7 +171,7 @@ def test__get_invocation_name(
     monkeypatch.setitem(sys.modules, '__main__', main_module)
     monkeypatch.setattr(sys, 'argv', argv)
 
-    assert _get_invocation_name() == expected  # pylint: disable=possibly-used-before-assignment
+    assert legion._get_invocation_name() == expected
 
 
 @pytest.mark.parametrize(('console_title', 'mock_sys', 'invocation_name', 'expected'), [
@@ -245,7 +241,7 @@ def test__is_attached_console_transient(
     monkeypatch.setattr('legion.sys', mock_sys)
     monkeypatch.setattr('legion._get_invocation_name', stub_returning(invocation_name))
 
-    assert _is_attached_console_transient() is expected  # pylint: disable=possibly-used-before-assignment
+    assert legion._is_attached_console_transient() is expected
 
 
 @pytest.mark.parametrize(('console_mode_result', 'expected'), [
@@ -273,7 +269,7 @@ def test__has_attached_console(monkeypatch: pytest.MonkeyPatch, console_mode_res
     monkeypatch.setattr('legion.get_osfhandle', get_osfhandle_spy)
     monkeypatch.setattr('legion.windll.kernel32.GetConsoleMode', get_console_mode_spy)
 
-    assert _has_attached_console() is expected  # pylint: disable=possibly-used-before-assignment
+    assert legion._has_attached_console() is expected
     assert get_osfhandle_spy.calls == [(operating_system_handle, (stdout_descriptor,), {})]
     assert get_console_mode_spy.call_count == 1
     assert get_console_mode_spy.calls[0][1][0] == operating_system_handle
