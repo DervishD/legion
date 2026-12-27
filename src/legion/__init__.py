@@ -1006,15 +1006,20 @@ def _unwrap_markdown(markdown: str) -> str:
             unwrapped.append(paragraph)
             paragraph = ''
         elif rstripped_line.lstrip().startswith('- '):
-            unwrapped.append(paragraph)
+            if paragraph:
+                unwrapped.append(paragraph)
             paragraph = rstripped_line
         elif rstripped_line.lstrip().startswith('```'):
-            unwrapped.append(paragraph)
+            if paragraph:
+                unwrapped.append(paragraph)
             unwrapped.append(rstripped_line)
+            stripped_fence = rstripped_line.lstrip()
+            fence_length = len(stripped_fence) - len(stripped_fence.lstrip('`'))
             for quotedline in lines:
                 rstripped_quoted_line = quotedline.rstrip()
                 unwrapped.append(rstripped_quoted_line)
-                if rstripped_quoted_line.lstrip() == '```':
+                closing = rstripped_quoted_line.lstrip()
+                if len(closing) >= fence_length and not closing.strip('`'):
                     break
             paragraph = ''
         elif rstripped_line.startswith(('# ', '## ', '> ')):
