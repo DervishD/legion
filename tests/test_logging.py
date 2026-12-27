@@ -578,6 +578,18 @@ def test_custom_formats(capsys: pytest.CaptureFixture[str], logging_paths: Loggi
 
 
 # pylint: disable-next=unused-variable
+def test_format_with_text_after_message(capsys: pytest.CaptureFixture[str]) -> None:
+    """Test that there is no preamble if text follows the message."""
+    logger = get_logger(__name__)
+    logger.config(console_format='{message} [{levelname}]')
+
+    logger.info('First line\nSecond line')
+
+    levelname = logging.getLevelName(logging.INFO)
+    assert capsys.readouterr().out.splitlines() == ['First line', f'Second line [{levelname}]']
+
+
+# pylint: disable-next=unused-variable
 def test_reconfiguration(capsys: pytest.CaptureFixture[str], logger: LegionLogger, logging_paths: LoggingPaths) -> None:
     """Test that a new configuration replaces the previous one."""
     first_message = 'A first informational message'
