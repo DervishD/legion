@@ -7,7 +7,17 @@ This project versioning scheme complies with the `Python Packaging Authority` [v
 
 
 ## [Development]
+### Changed
+- `format_message()` removes trailing blank lines from its output
+- `config()` arguments are now keyword-only
+### Added
+- `config()` now supports user-customizable logging record formats
+- Logging indentation as a format attribute for logging records
+### Fixed
+- Documentation has been improved, vastly
 - Minor bugfixes
+- Code is more robust
+
 
 ## [3.0.6]
 ### Fixed
