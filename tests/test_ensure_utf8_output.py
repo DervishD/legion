@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 
 # pylint: disable-next=unused-variable
 def test_ensure_utf8_output_reconfigure(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Test decorator baseline."""
+    """."""
     events_spy = CallableSpy(stub_returning(None))
 
     monkeypatch.setattr(sys, 'stdout', SimpleNamespace(reconfigure=partial(events_spy, 'stdout')))
@@ -35,7 +35,7 @@ def test_ensure_utf8_output_reconfigure(monkeypatch: pytest.MonkeyPatch) -> None
 
 # pylint: disable-next=unused-variable
 def test_ensure_utf8_output_missing_reconfigure(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Test decorator on streams without `reconfigure()`."""
+    """."""
     monkeypatch.setattr(sys, 'stdout', object())
     monkeypatch.setattr(sys, 'stderr', object())
 
@@ -48,7 +48,7 @@ def test_ensure_utf8_output_missing_reconfigure(monkeypatch: pytest.MonkeyPatch)
 
 # pylint: disable-next=unused-variable
 def test_ensure_utf8_output_none_streams(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Test decorator on streams which are `None`."""
+    """."""
     monkeypatch.setattr(sys, 'stdout', None)
     monkeypatch.setattr(sys, 'stderr', None)
 
@@ -61,7 +61,7 @@ def test_ensure_utf8_output_none_streams(monkeypatch: pytest.MonkeyPatch) -> Non
 
 # pylint: disable-next=unused-variable
 def test_ensure_utf8_output_decorator_args() -> None:
-    """Test proper forward of arguments by decorator."""
+    """."""
     @ensure_utf8_output
     def example_function(x: int, y: int, *, reverse: bool = False) -> tuple[int, int]:
         return (y, x) if reverse else (x, y)
@@ -71,8 +71,8 @@ def test_ensure_utf8_output_decorator_args() -> None:
 
 
 # pylint: disable-next=unused-variable
-def test_ensure_utf8_output_decorator_retval() -> None:
-    """Test proper forward of return value by decorator."""
+def test_ensure_utf8_output_decorator_return_value() -> None:
+    """."""
     retval = 42
 
     @ensure_utf8_output
@@ -84,11 +84,11 @@ def test_ensure_utf8_output_decorator_retval() -> None:
 
 # pylint: disable-next=unused-variable
 def test_ensure_utf8_output_decorator_transparency() -> None:
-    """Test proper forward of metadata by decorator."""
+    """."""
     @ensure_utf8_output
     def example_function() -> None:
-        """Example docstring."""  # ruff: ignore[D401]
+        """Use this example docstring."""
 
     assert example_function.__name__ == 'example_function'
-    assert example_function.__doc__ == 'Example docstring.'
+    assert example_function.__doc__ == 'Use this example docstring.'
     assert getattr(example_function, '__wrapped__', None) is not None

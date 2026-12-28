@@ -50,7 +50,7 @@ def run_main_module() -> SystemExit:
 @pytest.fixture(autouse=True)
 # pylint: disable-next=unused-variable
 def restore_excepthook_fixture(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Make `sys.excepthook` be restored after each unit."""
+    """Restore `sys.excepthook` to a sane default after each unit."""
     monkeypatch.setattr(sys, 'excepthook', sys.excepthook)
 
 
@@ -63,7 +63,7 @@ def collaborators_fixture(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Co
 
 # pylint: disable-next=unused-variable
 def test_main_is_decorated(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The decorator is applied once, to `main()` and nothing else."""
+    """."""
     replacement_main = stub_returning(None)
     decorator_spy = CallableSpy(stub_returning(replacement_main))
     monkeypatch.setattr(legion, 'ensure_utf8_output', decorator_spy)
@@ -77,14 +77,14 @@ def test_main_is_decorated(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 # pylint: disable-next=unused-variable
-def test_main_exits_with_success() -> None:
-    """Exit code is `None`, so the interpreter reports success."""
+def test_main_returns_none_on_success() -> None:
+    """."""
     assert run_main_module().code is None
 
 
 # pylint: disable-next=unused-variable
 def test_main_installs_excepthook() -> None:
-    """`sys.excepthook` is replaced by `legion.excepthook`."""
+    """."""
     run_main_module()
 
     assert sys.excepthook is legion.excepthook
@@ -92,7 +92,7 @@ def test_main_installs_excepthook() -> None:
 
 # pylint: disable-next=unused-variable
 def test_main_collaborators_baseline(collaborators: Collaborators) -> None:
-    """Each collaborator is called only once and with no arguments."""
+    """."""
     run_main_module()
 
     assert collaborators.metadata_spy.calls == [(collaborators.metadata, (), {})]
@@ -101,8 +101,8 @@ def test_main_collaborators_baseline(collaborators: Collaborators) -> None:
 
 @pytest.mark.parametrize('relative_path', ['IN_PROJECT_ROOT.md', 'docs/IN_SUBDIRECTORY.md'])
 # pylint: disable-next=unused-variable
-def test_main_written_docs_location(tmp_path: Path, collaborators: Collaborators, relative_path: str) -> None:
-    """The README is located at project root plus the relative path."""
+def test_readme_file_location(tmp_path: Path, collaborators: Collaborators, relative_path: str) -> None:
+    """."""
     collaborators.metadata['project']['readme'] = relative_path
     readme_path = tmp_path / relative_path
     readme_path.parent.mkdir(exist_ok=True)
@@ -113,8 +113,8 @@ def test_main_written_docs_location(tmp_path: Path, collaborators: Collaborators
 
 
 # pylint: disable-next=unused-variable
-def test_main_replaces_readme(tmp_path: Path, collaborators: Collaborators) -> None:
-    """An existing README is overwritten, not appended to."""
+def test_readme_is_replaced_on_each_run(tmp_path: Path, collaborators: Collaborators) -> None:
+    """."""
     collaborators.metadata = {'project_root': tmp_path, 'project': {'readme': 'OVERWRITTEN_README.md'}}
     collaborators.docs_text = 'New, shorter contents.'
     readme_path = collaborators.metadata['project_root'] / collaborators.metadata['project']['readme']
@@ -126,8 +126,8 @@ def test_main_replaces_readme(tmp_path: Path, collaborators: Collaborators) -> N
 
 
 # pylint: disable-next=unused-variable
-def test_main_readme_writing_format(monkeypatch: pytest.MonkeyPatch, collaborators: Collaborators) -> None:
-    """Platform defaults for encoding and newlines are overridden."""
+def test_readme_writing_format(monkeypatch: pytest.MonkeyPatch, collaborators: Collaborators) -> None:
+    """."""
     write_text_spy = CallableSpy(stub_returning(0))
     monkeypatch.setattr(Path, 'write_text', write_text_spy)
 
@@ -137,7 +137,7 @@ def test_main_readme_writing_format(monkeypatch: pytest.MonkeyPatch, collaborato
 
 
 # pylint: disable-next=unused-variable
-def test_main_missing_metadata(collaborators: Collaborators) -> None:
+def test_main_with_missing_metadata(collaborators: Collaborators) -> None:
     """If metadata is missing, `main()` behavior changes.
 
     It should not generate the documentation (in short, `docs()` should

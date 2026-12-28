@@ -116,12 +116,12 @@ SAMPLE_CONTEXT = 'An error operation context'
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_format_oserror(
+def test_format_oserror_output(
     monkeypatch: pytest.MonkeyPatch,
     munged: dict[str, str | None],
     exc: OSError, expected: str,
 ) -> None:
-    """Test `format_oserror()` output."""
+    """."""
     monkeypatch.setattr('legion.munge_oserror', stub_returning(munged))
 
     assert format_oserror(SAMPLE_CONTEXT, exc) == expected
@@ -129,10 +129,7 @@ def test_format_oserror(
 
 # pylint: disable-next=unused-variable
 def test_format_oserror_calls_munge_oserror_once(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Test `format_oserror()` calls `munge_oserror()` once.
-
-    The call must happen with the same exception.
-    """
+    """."""
     exc = OSError()
     result = {'errcodes': None, 'strerror': None, 'filename1': None, 'filename2': None}
 
@@ -148,7 +145,7 @@ def test_format_oserror_calls_munge_oserror_once(monkeypatch: pytest.MonkeyPatch
 
 # pylint: disable-next=unused-variable
 def test_format_oserror_integration() -> None:
-    """Test `format_oserror()` using the real `munge_oserror()`."""
+    """."""
     error_code = errno.EINVAL
     error_name = errno.errorcode[error_code]
     strerror = SAMPLE_STRERROR.rstrip('.')

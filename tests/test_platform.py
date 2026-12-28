@@ -15,8 +15,8 @@ WIN32_ONLY_SYMBOLS = (
 
 @pytest.mark.skipif(sys.platform != 'win32', reason=REQUIRES_WIN32)
 # pylint: disable-next=unused-variable
-def test_platform_win32(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Test that the module loads correctly on win32 platform."""
+def test_module_under_win32_platform(monkeypatch: pytest.MonkeyPatch) -> None:
+    """."""
     monkeypatch.delitem(sys.modules, 'legion', raising=False)
     module = importlib.import_module('legion')
 
@@ -25,8 +25,8 @@ def test_platform_win32(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 # pylint: disable-next=unused-variable
-def test_platform_non_win32(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
-    """Test that NotImplementedError is raised on non-win32."""
+def test_module_under_non_win32_platform(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    """."""
     monkeypatch.delitem(sys.modules, 'legion', raising=False)
     monkeypatch.setattr('sys.platform', 'any_non_win32_platform')
     module = importlib.import_module('legion')

@@ -153,7 +153,7 @@ def logger_fixture(logging_paths: LoggingPaths) -> LegionLogger:
 
 # pylint: disable-next=unused-variable
 def test_get_logger_raises() -> None:
-    """Test that `get_logger()` raises `TypeError` when it should."""
+    """."""
     name = '__logger_name_to_force_get_logger_to_raise_TypeError__'
     logger = logging.getLogger(name)
 
@@ -175,7 +175,7 @@ def test_get_logger_raises() -> None:
 ])
 # pylint: disable-next=unused-variable
 def test_get_logger_restores_logger_class(raises: bool) -> None:  # ruff: ignore[FBT001]
-    """Test that `get_logger()` restores the previous logger class."""
+    """."""
     class _ForeignLogger(logging.Logger):
         """Logger class registered as default to check restoration."""
 
@@ -194,7 +194,7 @@ def test_get_logger_restores_logger_class(raises: bool) -> None:  # ruff: ignore
 
 # pylint: disable-next=unused-variable
 def test_logging_paths_creation(logging_paths: LoggingPaths) -> None:
-    """Test that the logging paths are created properly."""
+    """."""
     assert not logging_paths.main.is_file()
     assert not logging_paths.full.is_file()
 
@@ -206,8 +206,8 @@ def test_logging_paths_creation(logging_paths: LoggingPaths) -> None:
 
 
 # pylint: disable-next=unused-variable
-def test_console_only_handlers() -> None:
-    """Test that proper handlers exist in console-only mode."""
+def test_console_only_mode_handlers() -> None:
+    """."""
     get_logger(__name__).config()
     handlers = logging.getLogger().handlers
 
@@ -231,8 +231,8 @@ def test_console_only_handlers() -> None:
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_no_handlers(path: str | None) -> None:
-    """Test that only `NullHandler` exist in muted mode."""
+def test_handlers_in_muted_mode(path: str | None) -> None:
+    """."""
     get_logger(__name__).config(main_log_output=path, full_log_output=path, console=False)
 
     handlers = logging.getLogger().handlers
@@ -241,8 +241,11 @@ def test_no_handlers(path: str | None) -> None:
 
 
 # pylint: disable-next=unused-variable
-def test_logging_to_files_only(capsys: pytest.CaptureFixture[str], logging_paths: LoggingPaths) -> None:
-    """Test that nothing is written to the console if it is disabled."""
+def test_logging_to_files_with_console_output_disabled(
+    capsys: pytest.CaptureFixture[str],
+    logging_paths: LoggingPaths,
+) -> None:
+    """."""
     message = 'A warning message'
     logger = get_logger(__name__)
     logger.config(main_log_output=logging_paths.main, full_log_output=logging_paths.full, console=False)
@@ -303,7 +306,7 @@ def test_logging_functions(  # ruff: ignore[PLR0913,PLR0917]
     expects_stdout: bool,  # noqa: FBT001
     expects_stderr: bool,  # noqa: FBT001
 ) -> None:
-    """Test all logging functions."""
+    """."""
     levelname = logging_function_name.upper()
     funcname = request.function.__name__
 
@@ -340,7 +343,7 @@ def test_intermediate_logging_level(
     logger: LegionLogger,
     logging_paths: LoggingPaths,
 ) -> None:
-    """Test that a level between `INFO` and `WARNING` skips the console.
+    """Levels between `INFO` and `WARNING` must skip the console.
 
     The standard output stream only receives messages with severity of
     exactly `logging.INFO` and the standard error stream only receives
@@ -390,7 +393,7 @@ def test_whitespace_honoring(
     logger: LegionLogger,
     message: str,
 ) -> None:
-    """Test whether whitespace is honored where it should."""
+    """."""
     terminator = '<TERMINATOR>'
     monkeypatch.setattr(logging.StreamHandler, 'terminator', terminator)
 
@@ -427,14 +430,14 @@ def test_whitespace_honoring(
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_trailing_whitespace_stripped(
+def test_trailing_whitespace_always_stripped(
     capsys: pytest.CaptureFixture[str],
     logger: LegionLogger,
     logging_paths: LoggingPaths,
     message: str,
     expected: list[str],
 ) -> None:
-    """Test that trailing whitespace is **always** stripped."""
+    """."""
     logger.info(message)
 
     assert capsys.readouterr().out.splitlines() == expected
@@ -443,8 +446,8 @@ def test_trailing_whitespace_stripped(
 
 
 # pylint: disable-next=unused-variable
-def test_indentation(logger: LegionLogger) -> None:
-    """Test that logging requested indentation is honored."""
+def test_indentation_honoring(logger: LegionLogger) -> None:
+    """."""
     indentation_level = 3
 
     assert logger.indentation == ''  # pylint: disable=use-implicit-booleaness-not-comparison-to-string
@@ -500,13 +503,13 @@ def test_invalid_indentation(logger: LegionLogger, invalid_level: Any) -> None: 
 
 
 # pylint: disable-next=unused-variable
-def test_indentation_in_output(
+def test_indentation_applies_to_all_outputs(
     request: pytest.FixtureRequest,
     capsys: pytest.CaptureFixture[str],
     logger: LegionLogger,
     logging_paths: LoggingPaths,
 ) -> None:
-    """Test that the indentation is applied to every output."""
+    """."""
     message = 'An informational message'
     indentation_level = 3
     indentation = LegionLogger._INDENT_CHAR * indentation_level
@@ -527,12 +530,8 @@ def test_indentation_in_output(
 
 
 # pylint: disable-next=unused-variable
-def test_indentation_default_value() -> None:
-    """Test that `indentation` gets a default value if not present.
-
-    For foreign records, it will not exist, so it gets a default value,
-    to wit, an empty string.
-    """
+def test_indentation_gets_default_value() -> None:
+    """."""
     message = 'An informational message'
 
     get_logger(__name__).config(console=True)
@@ -556,7 +555,7 @@ def test_indentation_default_value() -> None:
 
 # pylint: disable-next=unused-variable
 def test_custom_formats(capsys: pytest.CaptureFixture[str], logging_paths: LoggingPaths) -> None:
-    """Test that custom formats are used, including `indentation`."""
+    """."""
     message = 'An informational message'
     logger = get_logger(__name__)
 
@@ -579,7 +578,7 @@ def test_custom_formats(capsys: pytest.CaptureFixture[str], logging_paths: Loggi
 
 # pylint: disable-next=unused-variable
 def test_format_with_text_after_message(capsys: pytest.CaptureFixture[str]) -> None:
-    """Test that there is no preamble if text follows the message."""
+    """If text follows the message, there should be no preamble."""
     logger = get_logger(__name__)
     logger.config(console_format='{message} [{levelname}]')
 
@@ -590,8 +589,12 @@ def test_format_with_text_after_message(capsys: pytest.CaptureFixture[str]) -> N
 
 
 # pylint: disable-next=unused-variable
-def test_reconfiguration(capsys: pytest.CaptureFixture[str], logger: LegionLogger, logging_paths: LoggingPaths) -> None:
-    """Test that a new configuration replaces the previous one."""
+def test_reconfiguration_replaces_configuration(
+    capsys: pytest.CaptureFixture[str],
+    logger: LegionLogger,
+    logging_paths: LoggingPaths,
+) -> None:
+    """."""
     first_message = 'A first informational message'
     second_message = 'A second informational message'
 
@@ -612,7 +615,7 @@ def test_reconfiguration(capsys: pytest.CaptureFixture[str], logger: LegionLogge
 
 # pylint: disable-next=unused-variable
 def test_late_bound_streams(monkeypatch: pytest.MonkeyPatch, logger: LegionLogger) -> None:
-    """Test that console handlers streams are bound at emit time."""
+    """."""
     message = 'An informational message'
 
     for handler in logging.getLogger().handlers:
@@ -630,13 +633,13 @@ def test_late_bound_streams(monkeypatch: pytest.MonkeyPatch, logger: LegionLogge
 
 
 # pylint: disable-next=unused-variable
-def test_exception_traceback(
+def test_exception_traceback_formatting(
     request: pytest.FixtureRequest,
     capsys: pytest.CaptureFixture[str],
     logger: LegionLogger,
     logging_paths: LoggingPaths,
 ) -> None:
-    """Test that tracebacks are formatted with one record per line."""
+    """."""
     value_error_message = 'A ValueError exception was raised'
     log_message = 'An exception log message'
 
@@ -704,7 +707,7 @@ SPECIAL_ROWS = [
 @pytest.mark.parametrize('row', [*MATRIX_ROWS, *SPECIAL_ROWS])
 # pylint: disable-next=unused-variable
 def test_parse_logfile(tmp_path: Path, row: tuple[str, ...]) -> None:
-    """Test `parse_logfile()` helper.
+    """Test `parse_logfile()` helper itself.
 
     Each row holds the fields of a line, in the order of `LoggingFields`
     and the line is built from them and written to the log file.
@@ -736,8 +739,8 @@ def test_parse_logfile(tmp_path: Path, row: tuple[str, ...]) -> None:
 
 
 # pylint: disable-next=unused-variable
-def test_parse_logfile_invalid_contents(tmp_path: Path) -> None:
-    """Test that `parse_logfile()` raises on lines that do not match."""
+def test_parse_logfile_with_invalid_contents(tmp_path: Path) -> None:
+    """."""
     invalid_content = 'This does not match because it does not start with a digit'
     log_file = tmp_path / 'log.txt'
     log_file.write_text(invalid_content, encoding='utf-8')

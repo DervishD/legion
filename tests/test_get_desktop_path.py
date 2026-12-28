@@ -26,8 +26,12 @@ from .helpers import CallableSpy, REQUIRES_WIN32, stub_raising, stub_returning
 ])
 @pytest.mark.skipif(sys.platform != 'win32', reason=REQUIRES_WIN32)
 # pylint: disable-next=unused-variable
-def test_get_desktop_path_win32(monkeypatch: pytest.MonkeyPatch, path_text: str | None, expected: Path | None) -> None:
-    """Test behavior of `get_desktop_path()` in `win32` platform."""
+def test_get_desktop_path_on_win32(
+    monkeypatch: pytest.MonkeyPatch,
+    path_text: str | None,
+    expected: Path | None,
+) -> None:
+    """."""
     path_output = LPWSTR(path_text)
     byref_sentinel = Sentinel('byref_sentinel')
     clsid_from_string_spy = CallableSpy(stub_returning(0))
@@ -74,7 +78,7 @@ def test_get_desktop_path_win32(monkeypatch: pytest.MonkeyPatch, path_text: str 
 def test_get_desktop_path_win32_releases_memory_when_shell_call_raises(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Test that the memory is released even if `SHGetKnownFolderPath()` raises."""
+    """."""
     exc_message = 'an exception message'
     path_output = LPWSTR()
     byref_sentinel = Sentinel('byref_sentinel')
@@ -100,11 +104,8 @@ def test_get_desktop_path_win32_releases_memory_when_shell_call_raises(
 
 @pytest.mark.parametrize('platform', ['linux', 'darwin'])
 # pylint: disable-next=unused-variable
-def test_get_desktop_path_posix(monkeypatch: pytest.MonkeyPatch, platform: str) -> None:
-    """Test behavior of `get_desktop_path()` in POSIX platforms.
-
-    For now, only 'linux*' and 'darwin' are supported.
-    """
+def test_get_desktop_path_on_posix(monkeypatch: pytest.MonkeyPatch, platform: str) -> None:
+    """For now, only 'linux*' and 'darwin' are supported."""
     class MockPurePosixPath(PurePosixPath):  # pylint: disable=missing-class-docstring
         TEST_HOME = '/home/example_user'
         @classmethod
@@ -124,11 +125,8 @@ def test_get_desktop_path_posix(monkeypatch: pytest.MonkeyPatch, platform: str) 
 
 
 # pylint: disable-next=unused-variable
-def test_get_desktop_path_unsupported_platform(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Test `get_desktop_path()` returns `None` when it should.
-
-    To wit, in unsupported platforms for now.
-    """
+def test_get_desktop_path_on_unsupported_platform(monkeypatch: pytest.MonkeyPatch) -> None:
+    """."""
     monkeypatch.setattr(sys, 'platform', 'unsupported-platform')
 
     assert get_desktop_path() is None

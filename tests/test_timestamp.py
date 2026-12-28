@@ -11,7 +11,7 @@ if TYPE_CHECKING:
 
 # pylint: disable-next=unused-variable
 def test_timestamp(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Test `timestamp()` function."""
+    """."""
     format_string = 'Example timestamp template, will be ignored'
     time_string = '2084-07-07 06:54:54.9'  # TMA-1
 

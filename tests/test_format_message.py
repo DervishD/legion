@@ -52,7 +52,7 @@ from legion import format_message
 ])
 # pylint: disable-next=unused-variable
 def test_format_message_composition(heading: str, message: str, expected: str) -> None:
-    """Test `format_message()` heading and message composition."""
+    """."""
     assert format_message(heading, message, indentation='>>>') == expected
 
 
@@ -75,7 +75,7 @@ def test_format_message_composition(heading: str, message: str, expected: str) -
 ])
 # pylint: disable-next=unused-variable
 def test_format_message_heading_normalization(heading: str, expected: str) -> None:
-    """Test `format_message()` heading normalization."""
+    """."""
     assert format_message(heading, '') == expected
 
 
@@ -123,11 +123,11 @@ def test_format_message_heading_normalization(heading: str, expected: str) -> No
 ])
 # pylint: disable-next=unused-variable
 def test_format_message_message_formatting(message: str, expected: str) -> None:
-    """Test `format_message()` message formatting."""
+    """."""
     assert format_message('', message, indentation='>>>') == expected
 
 
 # pylint: disable-next=unused-variable
 def test_format_message_default_indentation() -> None:
-    """Test `format_message()` default indentation (a single space)."""
+    """."""
     assert format_message('', 'message') == ' message'

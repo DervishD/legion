@@ -65,7 +65,7 @@ def test_get_credentials_returns_parsed_toml(
     contents: str,
     expected: dict[str, Any] | None,
 ) -> None:
-    """Test contents processing."""
+    """."""
     credentials_file = tmp_path / 'example_credentials.toml'
     credentials_file.write_text(contents, encoding='utf-8')
 
@@ -75,8 +75,8 @@ def test_get_credentials_returns_parsed_toml(
 
 
 # pylint: disable-next=unused-variable
-def test_get_credentials_oserror(tmp_path: Path) -> None:
-    """Test that `None` is returned if `OSError` is raised."""
+def test_get_credentials_after_oserror_raised(tmp_path: Path) -> None:
+    """."""
     credentials_path = tmp_path / 'example_credentials_which_does_not_exist'
     result = get_credentials(credentials_path)
 
@@ -85,8 +85,8 @@ def test_get_credentials_oserror(tmp_path: Path) -> None:
 
 
 # pylint: disable-next=unused-variable
-def test_get_credentials_invalid_utf8(tmp_path: Path) -> None:
-    """Test that `None` is returned if the file is not valid UTF-8."""
+def test_get_credentials_with_invalid_utf8(tmp_path: Path) -> None:
+    """."""
     credentials_path = tmp_path / 'example_credentials_invalid_utf8.toml'
     credentials_path.write_bytes(b'[section]\na_key = "' + b'\xff\xfe' + b'"\n')
 
@@ -98,7 +98,7 @@ def test_get_credentials_invalid_utf8(tmp_path: Path) -> None:
 
 # pylint: disable-next=unused-variable
 def test_get_credentials_default_path() -> None:
-    """Test that the default value is correct."""
+    """."""
     signature = inspect.signature(get_credentials, annotation_format=Format.STRING)
 
     assert signature.parameters['credentials_path'].default == Path.home() / '.credentials'

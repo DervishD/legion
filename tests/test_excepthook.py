@@ -80,7 +80,7 @@ from .helpers import CallableSpy, stub_returning
 ])
 # pylint: disable-next=unused-variable
 def test__get_exception_chain(code: str, expected: list[tuple[str, str]]) -> None:
-    """Test `_get_exception_chain()`."""
+    """."""
     with pytest.raises((ValueError, RuntimeError)) as raised:
         exec(code)  # ruff: ignore[S102]  # pylint: disable=exec-used
 
@@ -105,7 +105,7 @@ def test_keyboard_interrupt_handling(
     caplog: pytest.LogCaptureFixture,
     exception_type: type[KeyboardInterrupt],
 ) -> None:
-    """Test `KeyboardInterrupt` handling."""
+    """."""
     original_excepthook_spy = CallableSpy(stub_returning(None))
     monkeypatch.setattr(sys, '__excepthook__', original_excepthook_spy)
     exception = exception_type()
@@ -151,13 +151,13 @@ def test_keyboard_interrupt_handling(
 ])
 # pylint: disable-next=unused-variable
 def test__munge_exception_args(exception: Exception, expected: list[tuple[str, object]]) -> None:
-    """Test `_munge_exception_args()`."""
+    """."""
     assert _munge_exception_args(exception) == [(label, repr(value)) for (label, value) in expected]
 
 
 # pylint: disable-next=unused-variable
-def test__munge_exception_args_oserror(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Test `_munge_exception_args()` `OSError` handling."""
+def test__munge_exception_args_oserror_handling(monkeypatch: pytest.MonkeyPatch) -> None:
+    """."""
     k1 = 'A key'
     v1 = 'A value'
     k2 = 'Another key'
@@ -224,7 +224,7 @@ def test__munge_exception_traceback(
     frames: list[FrameSummary],
     expected: list[tuple[str, str, str, str]],
 ) -> None:
-    """Test `_munge_exception_traceback()`."""
+    """."""
     monkeypatch.setattr(traceback, 'extract_tb', stub_returning(StackSummary.from_list(frames)))
     assert _munge_exception_traceback(Exception()) == expected
 
@@ -248,8 +248,12 @@ def test__munge_exception_traceback(
     ),
 ])
 # pylint: disable-next=unused-variable
-def test__munge_exception_traceback_linecache(monkeypatch: pytest.MonkeyPatch, lines: list[str], expected: str) -> None:
-    """Test `_munge_exception_traceback()` `linecache` handling."""
+def test__munge_exception_traceback_linecache_handling(
+    monkeypatch: pytest.MonkeyPatch,
+    lines: list[str],
+    expected: str,
+) -> None:
+    """."""
     filename = 'an_example_filename.py'
     func_name = 'a_function_name'
     lineno = 2
@@ -290,8 +294,8 @@ def test__munge_exception_traceback_linecache(monkeypatch: pytest.MonkeyPatch, l
     ),
 ])
 # pylint: disable-next=unused-variable
-def test__format_exception_header(marker: str, excmsg: str, expected: str) -> None:
-    """Test `_format_exception()` header handling."""
+def test__format_exception_header_handling(marker: str, excmsg: str, expected: str) -> None:
+    """."""
     exception = Exception(excmsg) if excmsg else Exception()
     header = _format_exception(exception, marker).splitlines()[0]
     assert header == expected
@@ -333,8 +337,12 @@ def test__format_exception_header(marker: str, excmsg: str, expected: str) -> No
     ),
 ])
 # pylint: disable-next=unused-variable
-def test__format_exception_args(monkeypatch: pytest.MonkeyPatch, args: list[tuple[str, object]], expected: str) -> None:
-    """Test `_format_exception()` exception arguments handling."""
+def test__format_exception_arguments_handling(
+    monkeypatch: pytest.MonkeyPatch,
+    args: list[tuple[str, object]],
+    expected: str,
+) -> None:
+    """."""
     munged_args = [(label, repr(value)) for (label, value) in args]
     monkeypatch.setattr('legion._munge_exception_args', stub_returning(munged_args))
 
@@ -395,12 +403,12 @@ def test__format_exception_args(monkeypatch: pytest.MonkeyPatch, args: list[tupl
     ),
 ])
 # pylint: disable-next=unused-variable
-def test__format_exception_traceback(
+def test__format_exception_traceback_handling(
     monkeypatch: pytest.MonkeyPatch,
     frames: list[tuple[str, str, str, str]],
     expected:str,
 ) -> None:
-    """Test `_format_exception()` exception traceback handling."""
+    """."""
     monkeypatch.setattr('legion._munge_exception_traceback', stub_returning(frames))
 
     result = _format_exception(Exception(), '')
@@ -409,8 +417,8 @@ def test__format_exception_traceback(
 
 
 # pylint: disable-next=unused-variable
-def test_excepthook(caplog: pytest.LogCaptureFixture) -> None:
-    """Test `excepthook()` end to end, without mocks."""
+def test_excepthook_integration(caplog: pytest.LogCaptureFixture) -> None:
+    """."""
     value_error_message = 'A ValueError was raised'
     value_error_value = object()
     runtime_error_message = 'A RuntimeError was raised'
@@ -446,7 +454,7 @@ def test_excepthook(caplog: pytest.LogCaptureFixture) -> None:
         f'   str: {runtime_error_message!r}',
         '',
         f'   > {__file__}:',
-        f'     {raised.tb.tb_lineno}, {test_excepthook.__name__}: {raise_chain.__name__}()',
+        f'     {raised.tb.tb_lineno}, {test_excepthook_integration.__name__}: {raise_chain.__name__}()',
         f'     {chain_lineno}, {raise_chain.__name__}: {linecache.getline(__file__, chain_lineno).strip()}',
     ))
 

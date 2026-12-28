@@ -60,8 +60,12 @@ from .helpers import CallableSpy, REQUIRES_WIN32, stub_returning
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_run( monkeypatch: pytest.MonkeyPatch, kwargs: dict[str, object], expected: dict[str, object])-> None:
-    """Test `run()` handling of input arguments."""
+def test_run_argument_handling(
+    monkeypatch: pytest.MonkeyPatch,
+    kwargs: dict[str, object],
+    expected: dict[str, object],
+)-> None:
+    """."""
     command = ('example_command', 'example_argument')
     retval: subprocess.CompletedProcess[str] = subprocess.CompletedProcess('', 0)
     subprocess_run_spy = CallableSpy(stub_returning(retval))
@@ -76,7 +80,7 @@ def test_run( monkeypatch: pytest.MonkeyPatch, kwargs: dict[str, object], expect
 @pytest.mark.skipif(sys.platform != 'win32', reason=REQUIRES_WIN32)
 # pylint: disable-next=unused-variable
 def test_run_win32_baseline(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Test `run()` hides the console window by default on win32."""
+    """."""
     command = ('example_command', 'example_argument')
     retval: subprocess.CompletedProcess[str] = subprocess.CompletedProcess('', 0)
     subprocess_run_spy = CallableSpy(stub_returning(retval))
@@ -96,7 +100,7 @@ def test_run_win32_baseline(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.mark.skipif(sys.platform != 'win32', reason=REQUIRES_WIN32)
 # pylint: disable-next=unused-variable
 def test_run_win32_creationflags_modified(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Test `run()` respects explicit `creationflags` on win32."""
+    """."""
     command = ('example_command', 'example_argument')
     retval: subprocess.CompletedProcess[str] = subprocess.CompletedProcess('', 0)
     subprocess_run_spy = CallableSpy(stub_returning(retval))

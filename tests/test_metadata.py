@@ -43,7 +43,7 @@ PROJECT_METADATA = get_project_metadata()
 
 # pylint: disable-next=unused-variable
 def test_version_matches_pypa_spec() -> None:
-    """Test program version string against PyPA spec."""
+    """."""
     pypa_spec_compliant_version_regex = r"""^
         (?P<release>(?:0|[1-9][0-9]*+)(?:\.(?:0|[1-9][0-9]*+)){2})  # Release segment (mandatory segment).
         (?:                                                         # Development release segment (optional segment).
@@ -58,13 +58,13 @@ def test_version_matches_pypa_spec() -> None:
 
 
 # pylint: disable-next=unused-variable
-def test_project_root() -> None:
-    """Test the project root for the program is coherent."""
+def test_project_root_consistency() -> None:
+    """."""
     assert PROJECT_METADATA is not None
     assert Path(__file__).parent.parent.samefile(PROJECT_METADATA['project_root'])
 
 # pylint: disable-next=unused-variable
 def test_program_name_matches_metadata() -> None:
-    """Test the hardcoded program name is what it should be."""
+    """."""
     assert PROJECT_METADATA is not None
     assert PROJECT_METADATA['project']['name'] == PROGRAM_NAME

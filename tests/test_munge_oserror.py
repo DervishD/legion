@@ -108,7 +108,7 @@ def test_munge_oserror_errorcodes_handling(
     winerror: int | ABSENT | None,
     expected: str | None,
 ) -> None:
-    """Test `munge_oserror()` handling of `errcodes`."""
+    """."""
     exc = cast('OSError', MockOSError(errno=errno, winerror=winerror))
     assert munge_oserror(exc)['errcodes'] == expected
 
@@ -157,7 +157,7 @@ def test_munge_oserror_errorcodes_handling(
 ])
 # pylint: disable-next=unused-variable
 def test_munge_oserror_strerror_handling(strerror: str | None, expected: str | None) -> None:
-    """Test `munge_oserror()` handling of `strerror`."""
+    """."""
     exc = cast('OSError', MockOSError(strerror=strerror))
     assert munge_oserror(exc)['strerror'] == expected
 
@@ -213,7 +213,7 @@ def test_munge_oserror_filenames_handling(
     expected_filename1: str | None,
     expected_filename2: str | None,
 ) -> None:
-    """Test `munge_oserror()` handling of filenames."""
+    """."""
     exc = cast('OSError', MockOSError(filename=filename, filename2=filename2))
     munged = munge_oserror(exc)
     assert munged['filename1'] == expected_filename1
@@ -222,7 +222,7 @@ def test_munge_oserror_filenames_handling(
 
 # pylint: disable-next=unused-variable
 def test_munge_oserror_return_contract() -> None:
-    """Test `munge_oserror()` return contract."""
+    """."""
     exc = cast('OSError', MockOSError())
     result = munge_oserror(exc)
     assert isinstance(result, dict)
@@ -259,15 +259,15 @@ def test_munge_oserror_return_contract() -> None:
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_munge_oserror_real_oserror_contract(exception: OSError, expected: dict[str, str | None]) -> None:
-    """Test `munge_oserror()` assumptions about `OSError` contract."""
+def test_munge_oserror_with_real_oserror(exception: OSError, expected: dict[str, str | None]) -> None:
+    """."""
     assert munge_oserror(exception) == expected
 
 
 @pytest.mark.skipif(sys.platform != 'win32', reason=REQUIRES_WIN32)
 # pylint: disable-next=unused-variable
-def test_munge_oserror_real_winerror() -> None:
-    """Test `munge_oserror()` with a real `winerror`."""
+def test_munge_oserror_with_real_winerror() -> None:
+    """."""
     winerror = errno_module.ENOENT  # Used because its value is the same for both `errno` and `winerror`.
     # An `errno` value of 0 is used below because it will be overwritten by the `winerror` value anyway.
     exc = OSError(0, SAMPLE_STRERROR, SAMPLE_FILENAME_1, winerror, SAMPLE_FILENAME_2)

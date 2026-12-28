@@ -35,7 +35,7 @@ from .helpers import CallableSpy, REQUIRES_WIN32, stub_returning
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_wait_for_keypress(
+def test_wait_for_keypress_baseline(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     *,
@@ -43,7 +43,7 @@ def test_wait_for_keypress(
     is_attached_console_transient: bool,
     expected: bool,
 ) -> None:
-    """Test that the waiting happens only when it should."""
+    """."""
     prompt = 'Customized prompt before waiting for the keypress!'
     getch_spy = CallableSpy(stub_returning(b''))
     transient_console_spy = CallableSpy(stub_returning(is_attached_console_transient))
@@ -85,11 +85,8 @@ def test_wait_for_keypress(
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_prompt(monkeypatch: pytest.MonkeyPatch, prompt: str | None, expected: str) -> None:
-    """Test that the requested prompt is honored and handled properly.
-
-    It should be already flushed when the key is awaited.
-    """
+def test_prompt_honoring(monkeypatch: pytest.MonkeyPatch, prompt: str | None, expected: str) -> None:
+    """Prompt should be already flushed when the key is awaited."""
     mock_stdout_buffer = io.BytesIO()
     shown_prompt: list[str] = []
 
@@ -167,7 +164,7 @@ def test__get_invocation_name(
     argv: list[str],
     expected: str,
 ) -> None:
-    """Test `_get_invocation_name()` helper."""
+    """."""
     monkeypatch.setitem(sys.modules, '__main__', main_module)
     monkeypatch.setattr(sys, 'argv', argv)
 
@@ -235,7 +232,7 @@ def test__is_attached_console_transient(
     *,
     expected: bool,
 ) -> None:
-    """Test `_is_attached_console_transient()` helper."""
+    """."""
     monkeypatch.setattr('legion.create_unicode_buffer', stub_returning(SimpleNamespace(value=console_title)))
     monkeypatch.setattr('legion.windll.kernel32.GetConsoleTitleW', stub_returning(len(console_title)))
     monkeypatch.setattr('legion.sys', mock_sys)
@@ -259,7 +256,7 @@ def test__is_attached_console_transient(
 @pytest.mark.skipif(sys.platform != 'win32', reason=REQUIRES_WIN32)
 # pylint: disable-next=unused-variable
 def test__has_attached_console(monkeypatch: pytest.MonkeyPatch, console_mode_result: int, *, expected: bool) -> None:
-    """Test `_has_attached_console()` helper."""
+    """."""
     stdout_descriptor = 1234
     operating_system_handle = 5678
     get_osfhandle_spy = CallableSpy(stub_returning(operating_system_handle))
