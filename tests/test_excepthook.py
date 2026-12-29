@@ -79,7 +79,7 @@ from .helpers import CallableSpy, stub_returning
     ),
 ])
 # pylint: disable-next=unused-variable
-def test__get_exception_chain(code: str, expected: list[tuple[str, str]]) -> None:
+def test__get_exception_chain_follows_cause_and_context(code: str, expected: list[tuple[str, str]]) -> None:
     """."""
     with pytest.raises((ValueError, RuntimeError)) as raised:
         exec(code)  # ruff: ignore[S102]  # pylint: disable=exec-used
@@ -100,7 +100,7 @@ def test__get_exception_chain(code: str, expected: list[tuple[str, str]]) -> Non
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_keyboard_interrupt_handling(
+def test_excepthook_delegates_keyboard_interrupt_to_default_hook(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
     exception_type: type[KeyboardInterrupt],
@@ -150,13 +150,13 @@ def test_keyboard_interrupt_handling(
     ),
 ])
 # pylint: disable-next=unused-variable
-def test__munge_exception_args(exception: Exception, expected: list[tuple[str, object]]) -> None:
+def test__munge_exception_args_labels_values_by_type(exception: Exception, expected: list[tuple[str, object]]) -> None:
     """."""
     assert _munge_exception_args(exception) == [(label, repr(value)) for (label, value) in expected]
 
 
 # pylint: disable-next=unused-variable
-def test__munge_exception_args_oserror_handling(monkeypatch: pytest.MonkeyPatch) -> None:
+def test__munge_exception_args_uses_munge_oserror_for_oserror(monkeypatch: pytest.MonkeyPatch) -> None:
     """."""
     k1 = 'A key'
     v1 = 'A value'
@@ -219,7 +219,7 @@ def test__munge_exception_args_oserror_handling(monkeypatch: pytest.MonkeyPatch)
     ),
 ])
 # pylint: disable-next=unused-variable
-def test__munge_exception_traceback(
+def test__munge_exception_traceback_returns_one_tuple_per_frame(
     monkeypatch: pytest.MonkeyPatch,
     frames: list[FrameSummary],
     expected: list[tuple[str, str, str, str]],
@@ -248,7 +248,7 @@ def test__munge_exception_traceback(
     ),
 ])
 # pylint: disable-next=unused-variable
-def test__munge_exception_traceback_linecache_handling(
+def test__munge_exception_traceback_reads_source_from_linecache(
     monkeypatch: pytest.MonkeyPatch,
     lines: list[str],
     expected: str,
@@ -294,7 +294,7 @@ def test__munge_exception_traceback_linecache_handling(
     ),
 ])
 # pylint: disable-next=unused-variable
-def test__format_exception_header_handling(marker: str, excmsg: str, expected: str) -> None:
+def test__format_exception_builds_header_from_marker_and_message(marker: str, excmsg: str, expected: str) -> None:
     """."""
     exception = Exception(excmsg) if excmsg else Exception()
     header = _format_exception(exception, marker).splitlines()[0]
@@ -337,7 +337,7 @@ def test__format_exception_header_handling(marker: str, excmsg: str, expected: s
     ),
 ])
 # pylint: disable-next=unused-variable
-def test__format_exception_arguments_handling(
+def test__format_exception_renders_arguments_one_per_line(
     monkeypatch: pytest.MonkeyPatch,
     args: list[tuple[str, object]],
     expected: str,
@@ -403,7 +403,7 @@ def test__format_exception_arguments_handling(
     ),
 ])
 # pylint: disable-next=unused-variable
-def test__format_exception_traceback_handling(
+def test__format_exception_groups_frames_by_file(
     monkeypatch: pytest.MonkeyPatch,
     frames: list[tuple[str, str, str, str]],
     expected:str,
@@ -417,7 +417,7 @@ def test__format_exception_traceback_handling(
 
 
 # pylint: disable-next=unused-variable
-def test_excepthook_integration(caplog: pytest.LogCaptureFixture) -> None:
+def test_excepthook_logs_whole_chain_as_one_error_record(caplog: pytest.LogCaptureFixture) -> None:
     """."""
     value_error_message = 'A ValueError was raised'
     value_error_value = object()
@@ -441,6 +441,7 @@ def test_excepthook_integration(caplog: pytest.LogCaptureFixture) -> None:
 
     default_heading = 'Unhandled exception'  # Hardcoded on purpose!
     custom_heading = 'Custom heading'  # Hardcoded on purpose!
+    this_function_name = test_excepthook_logs_whole_chain_as_one_error_record.__name__
     expected = '\n'.join((
         default_heading,
         f' * ValueError: ({value_error_message!r}, {value_error_value})',
@@ -454,7 +455,7 @@ def test_excepthook_integration(caplog: pytest.LogCaptureFixture) -> None:
         f'   str: {runtime_error_message!r}',
         '',
         f'   > {__file__}:',
-        f'     {raised.tb.tb_lineno}, {test_excepthook_integration.__name__}: {raise_chain.__name__}()',
+        f'     {raised.tb.tb_lineno}, {this_function_name}: {raise_chain.__name__}()',
         f'     {chain_lineno}, {raise_chain.__name__}: {linecache.getline(__file__, chain_lineno).strip()}',
     ))
 

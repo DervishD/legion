@@ -6,7 +6,7 @@ import logging
 from pathlib import Path
 import re
 import sys
-from typing import NamedTuple, TYPE_CHECKING
+from typing import cast, NamedTuple, TYPE_CHECKING
 
 import pytest
 
@@ -17,7 +17,6 @@ from legion import _LateBindingStreamHandler, get_logger, LegionLogger
 
 if TYPE_CHECKING:
     from collections.abc import Generator
-    from typing import Any
 
 
 class LoggingPaths(NamedTuple):
@@ -152,7 +151,7 @@ def logger_fixture(logging_paths: LoggingPaths) -> LegionLogger:
 
 
 # pylint: disable-next=unused-variable
-def test_get_logger_raises() -> None:
+def test_get_logger_raises_type_error_for_foreign_logger() -> None:
     """."""
     name = '__logger_name_to_force_get_logger_to_raise_TypeError__'
     logger = logging.getLogger(name)
@@ -193,7 +192,7 @@ def test_get_logger_restores_logger_class(raises: bool) -> None:  # ruff: ignore
 
 
 # pylint: disable-next=unused-variable
-def test_logging_paths_creation(logging_paths: LoggingPaths) -> None:
+def test_config_with_paths_creates_main_and_full_logs(logging_paths: LoggingPaths) -> None:
     """."""
     assert not logging_paths.main.is_file()
     assert not logging_paths.full.is_file()
@@ -206,7 +205,7 @@ def test_logging_paths_creation(logging_paths: LoggingPaths) -> None:
 
 
 # pylint: disable-next=unused-variable
-def test_console_only_mode_handlers() -> None:
+def test_config_without_paths_installs_stdout_and_stderr_handlers() -> None:
     """."""
     get_logger(__name__).config()
     handlers = logging.getLogger().handlers
@@ -231,7 +230,7 @@ def test_console_only_mode_handlers() -> None:
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_handlers_in_muted_mode(path: str | None) -> None:
+def test_config_without_outputs_installs_only_null_handler(path: str | None) -> None:
     """."""
     get_logger(__name__).config(main_log_output=path, full_log_output=path, console=False)
 
@@ -241,10 +240,7 @@ def test_handlers_in_muted_mode(path: str | None) -> None:
 
 
 # pylint: disable-next=unused-variable
-def test_logging_to_files_with_console_output_disabled(
-    capsys: pytest.CaptureFixture[str],
-    logging_paths: LoggingPaths,
-) -> None:
+def test_disabled_console_logs_only_to_files(capsys: pytest.CaptureFixture[str], logging_paths: LoggingPaths) -> None:
     """."""
     message = 'A warning message'
     logger = get_logger(__name__)
@@ -296,7 +292,7 @@ def test_logging_to_files_with_console_output_disabled(
     ),
 ])
 # pylint: disable-next=unused-variable,too-many-arguments,too-many-positional-arguments
-def test_logging_functions(  # ruff: ignore[PLR0913,PLR0917]
+def test_logging_functions_route_messages_by_level(  # ruff: ignore[PLR0913,PLR0917]
     request: pytest.FixtureRequest,
     capsys: pytest.CaptureFixture[str],
     logger: LegionLogger,
@@ -337,18 +333,13 @@ def test_logging_functions(  # ruff: ignore[PLR0913,PLR0917]
 
 
 # pylint: disable-next=unused-variable
-def test_intermediate_logging_level(
+def test_custom_level_between_info_and_warning_logs_only_to_files(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     logger: LegionLogger,
     logging_paths: LoggingPaths,
 ) -> None:
-    """Levels between `INFO` and `WARNING` must skip the console.
-
-    The standard output stream only receives messages with severity of
-    exactly `logging.INFO` and the standard error stream only receives
-    `logging.WARNING` or higher ones, so the message ends up in neither.
-    """
+    """."""
     level = (logging.INFO + logging.WARNING) // 2
     level_name = 'CUSTOM_LEVEL_NAME'
     message = 'A logging message'
@@ -387,7 +378,7 @@ def test_intermediate_logging_level(
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_whitespace_honoring(
+def test_leading_whitespace_honoring(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     logger: LegionLogger,
@@ -446,7 +437,7 @@ def test_trailing_whitespace_always_stripped(
 
 
 # pylint: disable-next=unused-variable
-def test_indentation_honoring(logger: LegionLogger) -> None:
+def test_indent_methods_update_indentation_level(logger: LegionLogger) -> None:
     """."""
     indentation_level = 3
 
@@ -487,16 +478,13 @@ def test_indentation_honoring(logger: LegionLogger) -> None:
     ids=repr,
 )
 # pylint: disable-next=unused-variable
-def test_invalid_indentation(logger: LegionLogger, invalid_level: Any) -> None:  # ruff: ignore[ANN401]
-    """Test that `set_indent()` raises on invalid levels.
-
-    It should not change indentation in that case.
-    """
+def test_set_indent_rejects_invalid_level_and_keeps_indentation(logger: LegionLogger, invalid_level: object) -> None:
+    """."""
     indentation_level = 3
     logger.set_indent(indentation_level)
 
     with pytest.raises(ValueError, match=re.escape(str(invalid_level))) as excinfo:
-        logger.set_indent(invalid_level)
+        logger.set_indent(cast('int', invalid_level))
 
     assert excinfo.value.args == (invalid_level,)
     assert logger.indentation == LegionLogger._INDENT_CHAR * indentation_level
@@ -530,7 +518,7 @@ def test_indentation_applies_to_all_outputs(
 
 
 # pylint: disable-next=unused-variable
-def test_indentation_gets_default_value() -> None:
+def test_foreign_records_get_default_indentation() -> None:
     """."""
     message = 'An informational message'
 
@@ -554,7 +542,10 @@ def test_indentation_gets_default_value() -> None:
 
 
 # pylint: disable-next=unused-variable
-def test_custom_formats(capsys: pytest.CaptureFixture[str], logging_paths: LoggingPaths) -> None:
+def test_config_applies_custom_format_to_each_output(
+    capsys: pytest.CaptureFixture[str],
+    logging_paths: LoggingPaths,
+) -> None:
     """."""
     message = 'An informational message'
     logger = get_logger(__name__)
@@ -577,8 +568,8 @@ def test_custom_formats(capsys: pytest.CaptureFixture[str], logging_paths: Loggi
 
 
 # pylint: disable-next=unused-variable
-def test_format_with_text_after_message(capsys: pytest.CaptureFixture[str]) -> None:
-    """If text follows the message, there should be no preamble."""
+def test_format_adds_no_preamble_when_no_fields_precede_message(capsys: pytest.CaptureFixture[str]) -> None:
+    """."""
     logger = get_logger(__name__)
     logger.config(console_format='{message} [{levelname}]')
 
@@ -614,7 +605,7 @@ def test_reconfiguration_replaces_configuration(
 
 
 # pylint: disable-next=unused-variable
-def test_late_bound_streams(monkeypatch: pytest.MonkeyPatch, logger: LegionLogger) -> None:
+def test_stream_handlers_use_current_stdout_and_stderr(monkeypatch: pytest.MonkeyPatch, logger: LegionLogger) -> None:
     """."""
     message = 'An informational message'
 
@@ -633,7 +624,7 @@ def test_late_bound_streams(monkeypatch: pytest.MonkeyPatch, logger: LegionLogge
 
 
 # pylint: disable-next=unused-variable
-def test_exception_traceback_formatting(
+def test_exception_traceback_is_logged_line_by_line(
     request: pytest.FixtureRequest,
     capsys: pytest.CaptureFixture[str],
     logger: LegionLogger,
@@ -706,17 +697,8 @@ SPECIAL_ROWS = [
 
 @pytest.mark.parametrize('row', [*MATRIX_ROWS, *SPECIAL_ROWS])
 # pylint: disable-next=unused-variable
-def test_parse_logfile(tmp_path: Path, row: tuple[str, ...]) -> None:
-    """Test `parse_logfile()` helper itself.
-
-    Each row holds the fields of a line, in the order of `LoggingFields`
-    and the line is built from them and written to the log file.
-
-    Reading the log file gets that line and parsing it **must** give the
-    same fields back.
-
-    Lines are stripped as the logging formatter does.
-    """
+def test_parse_logfile_extracts_all_fields(tmp_path: Path, row: tuple[str, ...]) -> None:
+    """."""
     fields = dict(zip(LoggingFields, row, strict=True))
 
     timestamp = fields[LoggingFields.TIMESTAMPS]
@@ -739,7 +721,7 @@ def test_parse_logfile(tmp_path: Path, row: tuple[str, ...]) -> None:
 
 
 # pylint: disable-next=unused-variable
-def test_parse_logfile_with_invalid_contents(tmp_path: Path) -> None:
+def test_parse_logfile_raises_for_unmatched_line(tmp_path: Path) -> None:
     """."""
     invalid_content = 'This does not match because it does not start with a digit'
     log_file = tmp_path / 'log.txt'

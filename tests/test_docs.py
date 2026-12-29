@@ -70,7 +70,11 @@ def collect_docs(monkeypatch: pytest.MonkeyPatch, source: str, exported: list[st
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_function_record_kinds(kind: _FunctionKind, return_annotation: str, expected: str) -> None:
+def test__function_record_renders_each_function_kind(
+    kind: _FunctionKind,
+    return_annotation: str,
+    expected: str,
+) -> None:
     """."""
     function_name = 'a_function_name'
 
@@ -119,7 +123,7 @@ def test_function_record_kinds(kind: _FunctionKind, return_annotation: str, expe
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_function_record_arguments(arguments: list[tuple[str, str, str]], expected: str) -> None:
+def test__function_record_renders_arguments(arguments: list[tuple[str, str, str]], expected: str) -> None:
     """."""
     function_name = 'a_function_name'
 
@@ -148,7 +152,7 @@ def test_function_record_arguments(arguments: list[tuple[str, str, str]], expect
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_function_record_type_parameters(type_parameters: list[str], expected: str) -> None:
+def test__function_record_renders_type_parameters(type_parameters: list[str], expected: str) -> None:
     """."""
     function_name = 'a_function_name'
 
@@ -184,7 +188,7 @@ def test_function_record_type_parameters(type_parameters: list[str], expected: s
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_function_record_docstring(docstring: str, expected: str) -> None:
+def test__function_record_renders_docstring(docstring: str, expected: str) -> None:
     """."""
     function_name = 'a_function_name'
 
@@ -250,7 +254,7 @@ def test_function_record_docstring(docstring: str, expected: str) -> None:
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_attribute_record(annotation: str, value: str, docstring: str, expected: str) -> None:
+def test__attribute_record_renders_optional_parts(annotation: str, value: str, docstring: str, expected: str) -> None:
     """."""
     attribute_name = 'an_attribute_name'
     record = _AttributeDocRecord(
@@ -296,7 +300,7 @@ def test_attribute_record(annotation: str, value: str, docstring: str, expected:
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_class_record_header(type_parameters: list[str], docstring: str, expected: str) -> None:
+def test__class_record_renders_header(type_parameters: list[str], docstring: str, expected: str) -> None:
     """."""
     class_name = 'A_ClassName'
     record = _ClassDocRecord(
@@ -362,12 +366,12 @@ def test_class_record_header(type_parameters: list[str], docstring: str, expecte
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_class_record_members(
+def test__class_record_renders_attributes_before_methods (
     attributes: list[_AttributeDocRecord],
     methods: list[_FunctionDocRecord],
     expected: str,
 ) -> None:
-    """Test the order and nesting of class members."""
+    """."""
     class_name = 'A_ClassName'
     class_docstring = 'A class docstring.'
     record = _ClassDocRecord(
@@ -485,7 +489,7 @@ def test_class_record_members(
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_collected_definitions(
+def test_collected_docs_include_only_exported_public_definitions(
     monkeypatch: pytest.MonkeyPatch,
     source: str,
     exported: list[str],
@@ -496,8 +500,8 @@ def test_collected_definitions(
 
 
 # pylint: disable-next=unused-variable
-def test_indented_docstrings(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Source indentation must be removed from docstrings."""
+def test_collected_docs_indent_multiline_docstrings(monkeypatch: pytest.MonkeyPatch) -> None:
+    """."""
     # pylint: disable-next=too-few-public-methods,missing-class-docstring
     class ExampleExportedClass:
         EXAMPLE_ATTRIBUTE = 42
@@ -584,7 +588,7 @@ def test_indented_docstrings(monkeypatch: pytest.MonkeyPatch) -> None:
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_collected_function_arguments(monkeypatch: pytest.MonkeyPatch, source: str, expected: str) -> None:
+def test_collected_docs_render_function_arguments(monkeypatch: pytest.MonkeyPatch, source: str, expected: str) -> None:
     """."""
     function_name = 'a_function_name'
     assert collect_docs(monkeypatch, f'def {function_name}({source}', [function_name]) == (
@@ -647,8 +651,12 @@ def test_collected_function_arguments(monkeypatch: pytest.MonkeyPatch, source: s
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_collected_method_arguments(monkeypatch: pytest.MonkeyPatch, method: str, expected: str) -> None:
-    """Both `self` and `cls` arguments are removed from method docs."""
+def test_collected_docs_omit_implicit_method_argument(
+    monkeypatch: pytest.MonkeyPatch,
+    method: str,
+    expected: str,
+) -> None:
+    """."""
     class_name = 'ExampleClass'
     assert collect_docs(monkeypatch, f'class {class_name}:\n    {method}', [class_name]) == (
         f'- `{class_name}`\n'
@@ -691,7 +699,7 @@ def test_collected_method_arguments(monkeypatch: pytest.MonkeyPatch, method: str
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_collected_type_parameters(monkeypatch: pytest.MonkeyPatch, source: str, expected: str) -> None:
+def test_collected_docs_render_type_parameters(monkeypatch: pytest.MonkeyPatch, source: str, expected: str) -> None:
     """."""
     identifier = 'ExampleClass'
     assert collect_docs(monkeypatch, source.format(identifier), [identifier]) == f'- `{identifier}{expected}`\n'
@@ -774,7 +782,7 @@ def test_collected_type_parameters(monkeypatch: pytest.MonkeyPatch, source: str,
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_name_qualification(monkeypatch: pytest.MonkeyPatch, source: str, expected: str) -> None:
+def test_collected_docs_qualify_imported_names(monkeypatch: pytest.MonkeyPatch, source: str, expected: str) -> None:
     """."""
     function_name = 'a_function_name'
     assert collect_docs(monkeypatch, source.format(function_name), [function_name]) == (
@@ -783,7 +791,7 @@ def test_name_qualification(monkeypatch: pytest.MonkeyPatch, source: str, expect
 
 
 # pylint: disable-next=unused-variable
-def test_attribute_annotation_qualification(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_collected_docs_qualify_names_in_attribute_annotations(monkeypatch: pytest.MonkeyPatch) -> None:
     """."""
     # pylint: disable-next=too-few-public-methods,missing-class-docstring
     class ExampleClass:
@@ -867,7 +875,7 @@ def test_attribute_annotation_qualification(monkeypatch: pytest.MonkeyPatch) -> 
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_collected_class_attributes(
+def test_collected_docs_render_public_class_attributes(
     monkeypatch: pytest.MonkeyPatch,
     body: str,
     namespace: dict[str, object],
@@ -902,8 +910,8 @@ def test_collected_class_attributes(
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_class_attribute_without_docstring(monkeypatch: pytest.MonkeyPatch, body: str) -> None:
-    """Undocumented public attributes must be rejected."""
+def test_collected_docs_raise_for_undocumented_class_attribute(monkeypatch: pytest.MonkeyPatch, body: str) -> None:
+    """."""
     class_name = 'ExampleClass'
     attribute_name = 'UNDOCUMENTED_ATTRIBUTE'
     monkeypatch.setattr(f'legion.{class_name}', type(class_name, (), {}), raising=False)
@@ -918,8 +926,8 @@ def test_class_attribute_without_docstring(monkeypatch: pytest.MonkeyPatch, body
 
 
 # pylint: disable-next=unused-variable
-def test_class_attributes_without_runtime_class(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Attributes must be omitted for missing class objects."""
+def test_collected_docs_omit_attributes_of_missing_runtime_class(monkeypatch: pytest.MonkeyPatch) -> None:
+    """."""
     class_name = 'ExampleClass'
     monkeypatch.delattr(f'legion.{class_name}', raising=False)
     source = f'class {class_name}:\n    ATTRIBUTE = 42'
@@ -984,7 +992,11 @@ def test_class_attributes_without_runtime_class(monkeypatch: pytest.MonkeyPatch)
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_documentation_ordering(monkeypatch: pytest.MonkeyPatch, source: str, expected: str) -> None:
+def test_collected_docs_order_classes_before_functions(
+    monkeypatch: pytest.MonkeyPatch,
+    source: str,
+    expected: str,
+) -> None:
     """."""
     a_class_name = 'Alpha'     # It has to sort FIRST, alphabetically.
     z_class_name = 'Name'      # It has to sort LAST, alphabetically.
@@ -999,21 +1011,13 @@ def test_documentation_ordering(monkeypatch: pytest.MonkeyPatch, source: str, ex
 
 
 # pylint: disable-next=unused-variable
-def test_docs() -> None:
-    """Integration test for the `docs()` function.
-
-    The test is a bit crude, but is enough for testing the general self
-    documentation generation framework. The documentation format itself
-    and other behaviors will be tested in the future.
-
-    Also the test works as a double check to make sure the documentation
-    is properly up-to-date.
-    """
+def test_docs_matches_readme() -> None:
+    """."""
     assert docs() == (Path(__file__).parent.parent / 'README.md').read_text(encoding='utf-8')
 
 
 # pylint: disable-next=unused-variable
-def test_full_docs_placeholders(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_docs_placeholders_are_filled(monkeypatch: pytest.MonkeyPatch) -> None:
     """."""
     docstring_template = 'Version: {}\n\nRepository: {}\n\n{}'
     version_code = '137.036'
@@ -1030,7 +1034,7 @@ def test_full_docs_placeholders(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 # pylint: disable-next=unused-variable
-def test_docs_without_module_docstring(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_docs_raises_without_module_docstring(monkeypatch: pytest.MonkeyPatch) -> None:
     """."""
     monkeypatch.setattr('legion.__doc__', None)
 

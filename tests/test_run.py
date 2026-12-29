@@ -60,7 +60,7 @@ from .helpers import CallableSpy, REQUIRES_WIN32, stub_returning
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_run_argument_handling(
+def test_run_applies_defaults_unless_overridden(
     monkeypatch: pytest.MonkeyPatch,
     kwargs: dict[str, object],
     expected: dict[str, object],
@@ -79,7 +79,7 @@ def test_run_argument_handling(
 
 @pytest.mark.skipif(sys.platform != 'win32', reason=REQUIRES_WIN32)
 # pylint: disable-next=unused-variable
-def test_run_win32_baseline(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_run_adds_create_no_window_flag_on_win32(monkeypatch: pytest.MonkeyPatch) -> None:
     """."""
     command = ('example_command', 'example_argument')
     retval: subprocess.CompletedProcess[str] = subprocess.CompletedProcess('', 0)
@@ -99,7 +99,7 @@ def test_run_win32_baseline(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.mark.skipif(sys.platform != 'win32', reason=REQUIRES_WIN32)
 # pylint: disable-next=unused-variable
-def test_run_win32_creationflags_modified(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_run_explicit_creationflags_override_default_on_win32(monkeypatch: pytest.MonkeyPatch) -> None:
     """."""
     command = ('example_command', 'example_argument')
     retval: subprocess.CompletedProcess[str] = subprocess.CompletedProcess('', 0)

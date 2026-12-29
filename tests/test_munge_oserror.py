@@ -103,7 +103,7 @@ class MockOSError:
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_munge_oserror_errorcodes_handling(
+def test_munge_oserror_combines_errno_and_winerror_names(
     errno: int | None,
     winerror: int | ABSENT | None,
     expected: str | None,
@@ -156,7 +156,7 @@ def test_munge_oserror_errorcodes_handling(
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_munge_oserror_strerror_handling(strerror: str | None, expected: str | None) -> None:
+def test_munge_oserror_capitalizes_strerror_and_strips_periods(strerror: str | None, expected: str | None) -> None:
     """."""
     exc = cast('OSError', MockOSError(strerror=strerror))
     assert munge_oserror(exc)['strerror'] == expected
@@ -207,7 +207,7 @@ def test_munge_oserror_strerror_handling(strerror: str | None, expected: str | N
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_munge_oserror_filenames_handling(
+def test_munge_oserror_returns_filenames_as_strings(
     filename: str | bytes | None,
     filename2: str | bytes | None,
     expected_filename1: str | None,
@@ -221,7 +221,7 @@ def test_munge_oserror_filenames_handling(
 
 
 # pylint: disable-next=unused-variable
-def test_munge_oserror_return_contract() -> None:
+def test_munge_oserror_empty_error_yields_none_values() -> None:
     """."""
     exc = cast('OSError', MockOSError())
     result = munge_oserror(exc)
@@ -259,14 +259,14 @@ def test_munge_oserror_return_contract() -> None:
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_munge_oserror_with_real_oserror(exception: OSError, expected: dict[str, str | None]) -> None:
+def test_munge_oserror_handles_real_oserror_instances(exception: OSError, expected: dict[str, str | None]) -> None:
     """."""
     assert munge_oserror(exception) == expected
 
 
 @pytest.mark.skipif(sys.platform != 'win32', reason=REQUIRES_WIN32)
 # pylint: disable-next=unused-variable
-def test_munge_oserror_with_real_winerror() -> None:
+def test_munge_oserror_reports_both_codes_for_real_winerror() -> None:
     """."""
     winerror = errno_module.ENOENT  # Used because its value is the same for both `errno` and `winerror`.
     # An `errno` value of 0 is used below because it will be overwritten by the `winerror` value anyway.

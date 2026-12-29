@@ -169,7 +169,7 @@ from legion import _indent_markdown, _unwrap_markdown
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_unwrap_markdown(markdown: str, expected: str) -> None:
+def test__unwrap_markdown_joins_wrapped_lines(markdown: str, expected: str) -> None:
     """."""
     assert _unwrap_markdown(markdown) == expected
 
@@ -212,6 +212,6 @@ def test_unwrap_markdown(markdown: str, expected: str) -> None:
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_indent_markdown(markdown: str, expected: str) -> None:
+def test__indent_markdown_indents_non_blank_lines(markdown: str, expected: str) -> None:
     """."""
     assert _indent_markdown(markdown) == expected

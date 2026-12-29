@@ -20,17 +20,17 @@ class Collaborators:
 
     def __init__(self, monkeypatch: pytest.MonkeyPatch, project_root: Path) -> None:
         """."""
-        self.docs_text = 'Mock documentation for the project.'
+        self.docs = 'Mock documentation for the project.'
         self.metadata: dict[str, Any] = {'project_root': project_root, 'project': {'readme': 'README.md'}}
         self.metadata_available = True
 
-        self.docs_spy = CallableSpy(self._get_docs_text)
-        self.metadata_spy = CallableSpy(self._get_metadata)
+        self.docs_spy = CallableSpy(self._get_docs)
+        self.get_project_metadata_spy = CallableSpy(self._get_metadata)
         monkeypatch.setattr(legion, 'docs', self.docs_spy)
-        monkeypatch.setattr(legion, 'get_project_metadata', self.metadata_spy)
+        monkeypatch.setattr(legion, 'get_project_metadata', self.get_project_metadata_spy)
 
-    def _get_docs_text(self) -> str:
-        return self.docs_text
+    def _get_docs(self) -> str:
+        return self.docs
 
     def _get_metadata(self) -> dict[str, Any] | None:
         return self.metadata if self.metadata_available else None
@@ -62,7 +62,7 @@ def collaborators_fixture(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Co
 
 
 # pylint: disable-next=unused-variable
-def test_main_is_decorated(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_main_ensures_utf8_output(monkeypatch: pytest.MonkeyPatch) -> None:
     """."""
     replacement_main = stub_returning(None)
     decorator_spy = CallableSpy(stub_returning(replacement_main))
@@ -91,17 +91,21 @@ def test_main_installs_excepthook() -> None:
 
 
 # pylint: disable-next=unused-variable
-def test_main_collaborators_baseline(collaborators: Collaborators) -> None:
+def test_main_gets_metadata_and_generates_docs(collaborators: Collaborators) -> None:
     """."""
     run_main_module()
 
-    assert collaborators.metadata_spy.calls == [(collaborators.metadata, (), {})]
-    assert collaborators.docs_spy.calls == [(collaborators.docs_text, (), {})]
+    assert collaborators.get_project_metadata_spy.calls == [(collaborators.metadata, (), {})]
+    assert collaborators.docs_spy.calls == [(collaborators.docs, (), {})]
 
 
 @pytest.mark.parametrize('relative_path', ['IN_PROJECT_ROOT.md', 'docs/IN_SUBDIRECTORY.md'])
 # pylint: disable-next=unused-variable
-def test_readme_file_location(tmp_path: Path, collaborators: Collaborators, relative_path: str) -> None:
+def test_main_writes_docs_to_configured_readme_path(
+    tmp_path: Path,
+    collaborators: Collaborators,
+    relative_path: str,
+) -> None:
     """."""
     collaborators.metadata['project']['readme'] = relative_path
     readme_path = tmp_path / relative_path
@@ -109,35 +113,38 @@ def test_readme_file_location(tmp_path: Path, collaborators: Collaborators, rela
 
     run_main_module()
 
-    assert readme_path.read_text(encoding='utf-8') == collaborators.docs_text
+    assert readme_path.read_text(encoding='utf-8') == collaborators.docs
 
 
 # pylint: disable-next=unused-variable
 def test_readme_is_replaced_on_each_run(tmp_path: Path, collaborators: Collaborators) -> None:
     """."""
     collaborators.metadata = {'project_root': tmp_path, 'project': {'readme': 'OVERWRITTEN_README.md'}}
-    collaborators.docs_text = 'New, shorter contents.'
+    collaborators.docs = 'New, shorter contents.'
     readme_path = collaborators.metadata['project_root'] / collaborators.metadata['project']['readme']
     readme_path.write_text('Old contents which are longer than the new ones.', encoding='utf-8')
 
     run_main_module()
 
-    assert readme_path.read_text(encoding='utf-8') == collaborators.docs_text
+    assert readme_path.read_text(encoding='utf-8') == collaborators.docs
 
 
 # pylint: disable-next=unused-variable
-def test_readme_writing_format(monkeypatch: pytest.MonkeyPatch, collaborators: Collaborators) -> None:
+def test_main_writes_readme_as_utf8_with_lf_newlines(
+    monkeypatch: pytest.MonkeyPatch,
+    collaborators: Collaborators,
+) -> None:
     """."""
     write_text_spy = CallableSpy(stub_returning(0))
     monkeypatch.setattr(Path, 'write_text', write_text_spy)
 
     run_main_module()
 
-    assert write_text_spy.calls == [(0, (collaborators.docs_text,), {'encoding': 'utf-8', 'newline': '\n'})]
+    assert write_text_spy.calls == [(0, (collaborators.docs,), {'encoding': 'utf-8', 'newline': '\n'})]
 
 
 # pylint: disable-next=unused-variable
-def test_main_with_missing_metadata(collaborators: Collaborators) -> None:
+def test_missing_metadata_raises_runtime_error(collaborators: Collaborators) -> None:
     """If metadata is missing, `main()` behavior changes.
 
     It should not generate the documentation (in short, `docs()` should

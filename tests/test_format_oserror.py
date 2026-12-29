@@ -116,7 +116,7 @@ SAMPLE_CONTEXT = 'An error operation context'
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_format_oserror_output(
+def test_format_oserror_builds_message_from_munged_fields(
     monkeypatch: pytest.MonkeyPatch,
     munged: dict[str, str | None],
     exc: OSError, expected: str,
@@ -144,7 +144,7 @@ def test_format_oserror_calls_munge_oserror_once(monkeypatch: pytest.MonkeyPatch
 
 
 # pylint: disable-next=unused-variable
-def test_format_oserror_integration() -> None:
+def test_format_oserror_formats_real_oserror() -> None:
     """."""
     error_code = errno.EINVAL
     error_name = errno.errorcode[error_code]

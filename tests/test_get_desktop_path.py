@@ -26,7 +26,7 @@ from .helpers import CallableSpy, REQUIRES_WIN32, stub_raising, stub_returning
 ])
 @pytest.mark.skipif(sys.platform != 'win32', reason=REQUIRES_WIN32)
 # pylint: disable-next=unused-variable
-def test_get_desktop_path_on_win32(
+def test_get_desktop_path_win32_queries_shell_and_frees_memory(
     monkeypatch: pytest.MonkeyPatch,
     path_text: str | None,
     expected: Path | None,
@@ -104,7 +104,10 @@ def test_get_desktop_path_win32_releases_memory_when_shell_call_raises(
 
 @pytest.mark.parametrize('platform', ['linux', 'darwin'])
 # pylint: disable-next=unused-variable
-def test_get_desktop_path_on_posix(monkeypatch: pytest.MonkeyPatch, platform: str) -> None:
+def test_get_desktop_path_posix_uses_xdg_dir_or_home_desktop(
+    monkeypatch: pytest.MonkeyPatch,
+    platform: str,
+) -> None:
     """For now, only 'linux*' and 'darwin' are supported."""
     class MockPurePosixPath(PurePosixPath):  # pylint: disable=missing-class-docstring
         TEST_HOME = '/home/example_user'
@@ -125,7 +128,7 @@ def test_get_desktop_path_on_posix(monkeypatch: pytest.MonkeyPatch, platform: st
 
 
 # pylint: disable-next=unused-variable
-def test_get_desktop_path_on_unsupported_platform(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_get_desktop_path_returns_none_on_unsupported_platform(monkeypatch: pytest.MonkeyPatch) -> None:
     """."""
     monkeypatch.setattr(sys, 'platform', 'unsupported-platform')
 

@@ -60,7 +60,7 @@ from legion import get_credentials
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_get_credentials_returns_parsed_toml(
+def test_get_credentials_parsing(
     tmp_path: Path,
     contents: str,
     expected: dict[str, Any] | None,
@@ -75,7 +75,7 @@ def test_get_credentials_returns_parsed_toml(
 
 
 # pylint: disable-next=unused-variable
-def test_get_credentials_after_oserror_raised(tmp_path: Path) -> None:
+def test_get_credentials_returns_none_for_unreadable_file(tmp_path: Path) -> None:
     """."""
     credentials_path = tmp_path / 'example_credentials_which_does_not_exist'
     result = get_credentials(credentials_path)
@@ -85,7 +85,7 @@ def test_get_credentials_after_oserror_raised(tmp_path: Path) -> None:
 
 
 # pylint: disable-next=unused-variable
-def test_get_credentials_with_invalid_utf8(tmp_path: Path) -> None:
+def test_get_credentials_returns_none_for_invalid_utf8(tmp_path: Path) -> None:
     """."""
     credentials_path = tmp_path / 'example_credentials_invalid_utf8.toml'
     credentials_path.write_bytes(b'[section]\na_key = "' + b'\xff\xfe' + b'"\n')
@@ -97,7 +97,7 @@ def test_get_credentials_with_invalid_utf8(tmp_path: Path) -> None:
 
 
 # pylint: disable-next=unused-variable
-def test_get_credentials_default_path() -> None:
+def test_get_credentials_defaults_to_home_credentials_file() -> None:
     """."""
     signature = inspect.signature(get_credentials, annotation_format=Format.STRING)
 

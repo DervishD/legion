@@ -42,7 +42,7 @@ PROJECT_METADATA = get_project_metadata()
 # than the one provided in the PyPA documentation.
 
 # pylint: disable-next=unused-variable
-def test_version_matches_pypa_spec() -> None:
+def test_build_number_matches_pypa_spec() -> None:
     """."""
     pypa_spec_compliant_version_regex = r"""^
         (?P<release>(?:0|[1-9][0-9]*+)(?:\.(?:0|[1-9][0-9]*+)){2})  # Release segment (mandatory segment).
@@ -58,7 +58,7 @@ def test_version_matches_pypa_spec() -> None:
 
 
 # pylint: disable-next=unused-variable
-def test_project_root_consistency() -> None:
+def test_project_root_matches_repository_root() -> None:
     """."""
     assert PROJECT_METADATA is not None
     assert Path(__file__).parent.parent.samefile(PROJECT_METADATA['project_root'])

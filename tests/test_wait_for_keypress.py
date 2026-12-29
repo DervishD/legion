@@ -35,7 +35,7 @@ from .helpers import CallableSpy, REQUIRES_WIN32, stub_returning
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_wait_for_keypress_baseline(
+def test_wait_for_keypress_waits_only_with_transient_console(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     *,
@@ -85,8 +85,12 @@ def test_wait_for_keypress_baseline(
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_prompt_honoring(monkeypatch: pytest.MonkeyPatch, prompt: str | None, expected: str) -> None:
-    """Prompt should be already flushed when the key is awaited."""
+def test_wait_for_keypress_shows_prompt_before_waiting(
+    monkeypatch: pytest.MonkeyPatch,
+    prompt: str | None,
+    expected: str,
+) -> None:
+    """."""
     mock_stdout_buffer = io.BytesIO()
     shown_prompt: list[str] = []
 
@@ -158,7 +162,7 @@ def test_prompt_honoring(monkeypatch: pytest.MonkeyPatch, prompt: str | None, ex
 ])
 @pytest.mark.skipif(sys.platform != 'win32', reason=REQUIRES_WIN32)
 # pylint: disable-next=unused-variable
-def test__get_invocation_name(
+def test__get_invocation_name_derives_name_from_main_module(
     monkeypatch: pytest.MonkeyPatch,
     main_module: SimpleNamespace,
     argv: list[str],
@@ -224,7 +228,7 @@ def test__get_invocation_name(
 ])
 @pytest.mark.skipif(sys.platform != 'win32', reason=REQUIRES_WIN32)
 # pylint: disable-next=unused-variable
-def test__is_attached_console_transient(
+def test__is_attached_console_transient_compares_console_title(
     monkeypatch: pytest.MonkeyPatch,
     console_title: str,
     mock_sys: SimpleNamespace,
@@ -255,7 +259,12 @@ def test__is_attached_console_transient(
 ])
 @pytest.mark.skipif(sys.platform != 'win32', reason=REQUIRES_WIN32)
 # pylint: disable-next=unused-variable
-def test__has_attached_console(monkeypatch: pytest.MonkeyPatch, console_mode_result: int, *, expected: bool) -> None:
+def test__has_attached_console_reflects_stdout_console_mode(
+    monkeypatch: pytest.MonkeyPatch,
+    console_mode_result: int,
+    *,
+    expected: bool,
+) -> None:
     """."""
     stdout_descriptor = 1234
     operating_system_handle = 5678

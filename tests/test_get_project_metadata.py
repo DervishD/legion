@@ -79,7 +79,10 @@ def git_fixture(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Callable[...
     pytest.param(_get_version_metadata, id='_get_version_metadata'),
 ])
 # pylint: disable-next=unused-variable
-def test_git_executable_not_found(monkeypatch: pytest.MonkeyPatch, function: Callable[[], object]) -> None:
+def test_git_helpers_return_none_without_git_executable(
+    monkeypatch: pytest.MonkeyPatch,
+    function: Callable[[], object],
+) -> None:
     """."""
     monkeypatch.setattr('legion.run', stub_raising(FileNotFoundError))
 
@@ -107,7 +110,7 @@ def test_git_executable_not_found(monkeypatch: pytest.MonkeyPatch, function: Cal
     ),
 ])
 # pylint: disable-next=unused-variable
-def test__git_repository_root(
+def test__git_repository_root_returns_git_toplevel_or_none(
     monkeypatch: pytest.MonkeyPatch,
     retval: int,
     stdout: str,
@@ -127,10 +130,8 @@ def test__git_repository_root(
 
 
 # pylint: disable-next=unused-variable
-def test__git_repository_root_not_in_repo(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """Test `_git_repository_root()` outside any repository.
-
-    It uses a real `git` call, to check the expected contract.
+def test__git_repository_root_returns_none_outside_repository(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Must use a real `git` call, to check the expected contract.
 
     To make sure `git` behavior is correct it must **not** chdir() up to
     find a repository root, because it is not impossible for *tmp_path*
@@ -144,7 +145,7 @@ def test__git_repository_root_not_in_repo(monkeypatch: pytest.MonkeyPatch, tmp_p
 
 
 # pylint: disable-next=unused-variable
-def test__load_pyproject_baseline(tmp_path: Path) -> None:
+def test__load_pyproject_returns_parsed_contents(tmp_path: Path) -> None:
     """."""
     project_name = 'a_project_name'
     project_version = '42.73.137'
@@ -161,7 +162,7 @@ def test__load_pyproject_baseline(tmp_path: Path) -> None:
 
 
 # pylint: disable-next=unused-variable
-def test__load_pyproject_not_found(tmp_path: Path) -> None:
+def test__load_pyproject_returns_none_for_missing_file(tmp_path: Path) -> None:
     """."""
     pyproject_path = tmp_path / 'pyproject.toml'
     pyproject_path.write_text('')
@@ -171,7 +172,7 @@ def test__load_pyproject_not_found(tmp_path: Path) -> None:
 
 
 # pylint: disable-next=unused-variable
-def test__load_pyproject_directory_not_found(tmp_path: Path) -> None:
+def test__load_pyproject_returns_none_for_missing_directory(tmp_path: Path) -> None:
     """."""
     directory = tmp_path / 'example_directory'
     directory.mkdir()
@@ -181,7 +182,7 @@ def test__load_pyproject_directory_not_found(tmp_path: Path) -> None:
 
 
 # pylint: disable-next=unused-variable
-def test__load_pyproject_permission_error(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test__load_pyproject_returns_none_for_unreadable_file(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """."""
     (tmp_path / 'pyproject.toml').write_text('', encoding='utf-8')
     monkeypatch.setattr(Path, 'read_text', stub_raising(PermissionError))
@@ -203,7 +204,11 @@ def test__load_pyproject_permission_error(monkeypatch: pytest.MonkeyPatch, tmp_p
     ),
 ])
 # pylint: disable-next=unused-variable
-def test__load_pyproject_invalid_contents(tmp_path: Path, contents: bytes, expected_error: type[Exception]) -> None:
+def test__load_pyproject_raises_for_invalid_contents(
+    tmp_path: Path,
+    contents: bytes,
+    expected_error: type[Exception],
+) -> None:
     """."""
     (tmp_path / 'pyproject.toml').write_bytes(contents)
     with pytest.raises(expected_error):
@@ -317,7 +322,7 @@ def test__load_pyproject_invalid_contents(tmp_path: Path, contents: bytes, expec
     ),
 ])
 # pylint: disable-next=unused-variable
-def test__get_version_metadata_changelog(
+def test__get_version_metadata_reads_release_from_changelog(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     changelog_contents: str,
@@ -363,7 +368,7 @@ def test__get_version_metadata_changelog(
     ),
 ])
 # pylint: disable-next=unused-variable
-def test__get_version_metadata_changelog_unavailable(
+def test__get_version_metadata_unreadable_changelog_yields_empty_release(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     read_text_stub: Callable[..., NoReturn],
@@ -468,7 +473,7 @@ def test__get_version_metadata_changelog_unavailable(
     ),
 ])
 # pylint: disable-next=unused-variable
-def test__get_version_metadata_git(
+def test__get_version_metadata_builds_fields_from_git_output(
     monkeypatch: pytest.MonkeyPatch,
     results: list[MockCompletedProcess],
     expected: dict[str, str] | None,
@@ -480,7 +485,7 @@ def test__get_version_metadata_git(
 
 
 # pylint: disable-next=unused-variable
-def test__get_version_metadata_git_commands(monkeypatch: pytest.MonkeyPatch) -> None:
+def test__get_version_metadata_queries_git_with_expected_commands(monkeypatch: pytest.MonkeyPatch) -> None:
     """."""
     run_spy = CallableSpy(mock_run_factory([
         MockCompletedProcess(0, 'v0.42.73-137-ge8c47d1\n'),
@@ -497,7 +502,7 @@ def test__get_version_metadata_git_commands(monkeypatch: pytest.MonkeyPatch) -> 
 
 
 # pylint: disable-next=unused-variable
-def test__resolve_metadata_baseline() -> None:
+def test__resolve_metadata_resolves_values_without_mutating_input() -> None:
     """."""
     default_eval_prefix = '!!'  # Default value for now…
     original = {
@@ -558,7 +563,7 @@ def test__resolve_metadata_baseline() -> None:
 
 
 # pylint: disable-next=unused-variable
-def test__resolve_metadata_unresolvable_placeholder() -> None:
+def test__resolve_metadata_raises_key_error_for_unknown_placeholders() -> None:
     """."""
     unresolvable_key = 'unresolvable'
     metadata = {'local': {'a_key': f'{{{unresolvable_key}[placeholder]}}'}}
@@ -599,7 +604,7 @@ def test__resolve_metadata_unresolvable_placeholder() -> None:
     ),
 ])
 # pylint: disable-next=unused-variable
-def test__resolve_metadata_eval_prefix(
+def test__resolve_metadata_evaluates_only_prefixed_values(
     eval_prefix: str,
     sample_metadata: dict[str, Any],
     expected_metadata: dict[str, Any],
@@ -609,7 +614,7 @@ def test__resolve_metadata_eval_prefix(
 
 
 # pylint: disable-next=unused-variable
-def test_get_project_metadata_baseline(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_get_project_metadata_merges_root_version_and_local_values(monkeypatch: pytest.MonkeyPatch) -> None:
     """."""
     mock_project_root = Path('/example/mock/project_root')
     mock_tag = '2.7.18'
@@ -650,7 +655,7 @@ def test_get_project_metadata_baseline(monkeypatch: pytest.MonkeyPatch) -> None:
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_get_project_metadata_missing_local_table(
+def test_get_project_metadata_missing_local_table_yields_empty_local(
     monkeypatch: pytest.MonkeyPatch,
     pyproject_contents: dict[str, Any],
 ) -> None:
@@ -712,7 +717,7 @@ def test_get_project_metadata_forwards_eval_prefix(
     '_get_version_metadata',
 ])
 # pylint: disable-next=unused-variable
-def test_get_project_metadata_returns_none(monkeypatch: pytest.MonkeyPatch, failing_stage: str) -> None:
+def test_get_project_metadata_stops_at_first_failing_stage(monkeypatch: pytest.MonkeyPatch, failing_stage: str) -> None:
     """."""
     valid_stages = {
         '_git_repository_root': Path('/example/fake/project_root'),
@@ -742,7 +747,7 @@ def test_get_project_metadata_returns_none(monkeypatch: pytest.MonkeyPatch, fail
     ),
 ])
 # pylint: disable-next=unused-variable
-def test_get_project_metadata_unloadable_pyproject(
+def test_get_project_metadata_returns_none_for_unloadable_pyproject(
     monkeypatch: pytest.MonkeyPatch,
     exception: Exception,
 ) -> None:
@@ -757,7 +762,7 @@ def test_get_project_metadata_unloadable_pyproject(
 
 
 # pylint: disable-next=unused-variable,redefined-outer-name
-def test_git_output_real_clean_repo(git: Callable[..., str]) -> None:
+def test__get_version_metadata_reads_real_clean_repository(git: Callable[..., str]) -> None:
     """."""
     mock_tag = '0'
     branch = git('branch', '--show-current').strip()
@@ -783,7 +788,7 @@ def test_git_output_real_clean_repo(git: Callable[..., str]) -> None:
 
 
 # pylint: disable-next=unused-variable,redefined-outer-name
-def test_git_output_in_dirty_detached_repo(git: Callable[..., str], tmp_path: Path) -> None:
+def test__get_version_metadata_flags_real_dirty_detached_repository(git: Callable[..., str], tmp_path: Path) -> None:
     """."""
     new_file = tmp_path / 'new_file.txt'
     mock_tag = '0'
@@ -811,14 +816,14 @@ def test_git_output_in_dirty_detached_repo(git: Callable[..., str], tmp_path: Pa
 
 @pytest.mark.usefixtures('git')
 # pylint: disable-next=unused-variable,redefined-outer-name
-def test_git_output_in_untagged_repo() -> None:
+def test__get_version_metadata_returns_none_for_untagged_repository() -> None:
     """."""
     # `changelog_path` must be passed explicitly in this unit!
     assert _get_version_metadata(changelog_path=None) is None
 
 
 # pylint: disable-next=unused-variable,redefined-outer-name
-def test_git_output_in_lightweight_tagged_repo(git: Callable[..., str]) -> None:
+def test__get_version_metadata_ignores_lightweight_tags(git: Callable[..., str]) -> None:
     """."""
     git('tag', 'lightweight_tag')
 
