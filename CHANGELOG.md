@@ -6,7 +6,11 @@ This document is based on the [DervishD changelog specification](https://gist.gi
 This project versioning scheme complies with the `Python Packaging Authority` [version specifiers](https://packaging.python.org/en/latest/specifications/version-specifiers/) as defined by the `Python Packaging User Guide`.
 
 
-## [Development]
+## [4.0.0]
+Although the user-visible changes, especially to the API, are relatively small,
+the major version number has been increased to reflect that the code underwent
+an extensive code reorganization and refactoring.
+
 ### Changed
 - `format_message()` removes trailing blank lines from its output
 - `config()` arguments are now keyword-only
@@ -168,7 +172,7 @@ side effects are no longer implicit.
 - Timestamp string generator
 
 
-[Development]: https://github.com/DervishD/legion/compare/v3.0.6...development
+[4.0.0]: https://github.com/DervishD/legion/compare/v3.0.6...v4.0.0
 [3.0.6]: https://github.com/DervishD/legion/compare/v3.0.5...v3.0.6
 [3.0.5]: https://github.com/DervishD/legion/compare/v3.0.4...v3.0.5
 [3.0.4]: https://github.com/DervishD/legion/compare/v3.0.3...v3.0.4
